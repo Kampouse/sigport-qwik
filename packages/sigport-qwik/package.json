@@ -1,6 +1,6 @@
 {
   "name": "@jemartel01/sigport-qwik",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Nostr sign-in for Qwik — a card, a QR pairing and a hook, on @sigport/core",
   "license": "MIT",
   "type": "module",
