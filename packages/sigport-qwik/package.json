@@ -15,12 +15,21 @@
       "import": "./src/index.ts"
     }
   },
-  "files": [
-    "src",
-    "README.md",
-    "LICENSE"
-  ],
+  "files": ["src", "README.md", "LICENSE"],
   "sideEffects": false,
+  "keywords": ["qwik", "nostr", "sign-in", "nip-46", "passkey", "qr"],
+  "homepage": "https://sigport-qwik.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kampouse/sigport-qwik.git",
+    "directory": "packages/sigport-qwik"
+  },
+  "bugs": {
+    "url": "https://github.com/Kampouse/sigport-qwik/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
