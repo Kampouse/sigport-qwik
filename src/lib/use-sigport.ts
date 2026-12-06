@@ -197,20 +197,30 @@ export const useSigport = () => {
     }
 
     // `subscribe` returns its unsubscribe — exactly the task's cleanup.
-    const stopState = sigport.subscribe((next) => {
-      view.value = viewOf(next);
-      rows.value = describeRows(sigport, next);
-      catalog.value = catalogOf(next);
-      screenView.value = screenViewOf(next);
+    //
+    // The update is DEFERRED by a macrotask on purpose: a signal write made
+    // inside a QRL's synchronous body does not re-render (Back moved the store
+    // to `list` and the DOM stayed on the pairing panel, silently). A write
+    // from a resumed task does, and the store keeps its own latest state.
+    const stopState = sigport.subscribe(() => {
+      setTimeout(() => {
+        const state = sigport.getState();
+        view.value = viewOf(state);
+        rows.value = describeRows(sigport, state);
+        catalog.value = catalogOf(state);
+        screenView.value = screenViewOf(state);
+      }, 0);
     });
 
     // A sign-in that finishes later (bunker, wallet) changes the manager first.
     const stopActive = sigport.manager?.active$?.subscribe(() => {
-      const state = sigport.getState();
-      view.value = viewOf(state);
-      rows.value = describeRows(sigport, state);
-      catalog.value = catalogOf(state);
-      screenView.value = screenViewOf(state);
+      setTimeout(() => {
+        const state = sigport.getState();
+        view.value = viewOf(state);
+        rows.value = describeRows(sigport, state);
+        catalog.value = catalogOf(state);
+        screenView.value = screenViewOf(state);
+      }, 0);
     });
 
     cleanup(() => {

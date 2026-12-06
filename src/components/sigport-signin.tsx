@@ -1,4 +1,4 @@
-import { $, component$, useSignal, type PropFunction } from '@builder.io/qwik';
+import { $, component$, type PropFunction } from '@builder.io/qwik';
 import { sigport } from '~/lib/sigport';
 import { useSigport } from '~/lib/use-sigport';
 import { SigportRow } from './sigport-row';
@@ -7,79 +7,94 @@ import { SigportScreens } from './sigport-screens';
 export interface SigportSignInProps {
   /** Heading above the list. */
   title?: string;
-  /** The signed-in account's public key (hex) — plain JSON, never the account object. */
+  /** The signed-in account's public key (hex) — plain JSON, never the account. */
   onAccount$?: PropFunction<(pubkey: string) => void>;
 }
+
+/** A faint text link, and the details summary that hides its marker. */
+const LINK =
+  'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs text-neutral-500 underline underline-offset-2 hover:text-black dark:text-neutral-400 dark:hover:text-white';
 
 /**
  * The full list of ways to sign in, every row the store planned.
  *
- * Screens that are not the list (an adapter's view, the catalog, a pairing, an
- * unlock) live in `SigportScreens`, which the Google-style `SigportProviders`
- * kit uses too — one implementation, two front doors.
+ * Switched from a PROP for the same reason as the card: a conditional over a
+ * signal freezes and Back leaves the screens up.
  */
-export const SigportSignIn = component$<SigportSignInProps>((props) => {
-  const { view, rows } = useSigport();
-  const failure = useSignal('');
+const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
+  (props) => {
+    const { view, rows } = useSigport();
 
-  const choose = $(async (id: string) => {
-    failure.value = '';
-    try {
+    const choose = $(async (id: string) => {
       await sigport.choose(id);
       const pubkey = sigport.manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
-    } catch (error) {
-      failure.value = `sign-in failed: ${(error as Error)?.message ?? String(error)}`;
-    }
-  });
+    });
 
-  return (
-    <section class="sigport-signin" aria-busy={view.value.busy}>
-      {props.title && <h2>{props.title}</h2>}
+    if (!props.visible) return <SigportScreens onAccount$={props.onAccount$} />;
 
-      {view.value.status !== 'ready' && view.value.screen === 'list' && (
-        <p class="sigport-note">Looking for ways to sign in…</p>
-      )}
+    return (
+      <>
+        {view.value.status !== 'ready' && (
+          <p class="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+            Looking for ways to sign in…
+          </p>
+        )}
 
-      {view.value.screen === 'list' && (
-        <>
-          <ul class="sigport-rows">
-            {rows.value.shown.map((row) => (
-              <SigportRow key={row.id} row={row} busy={view.value.busy} onChoose$={choose} />
-            ))}
-          </ul>
+        <ul class="m-0 grid list-none gap-2 p-0">
+          {rows.value.shown.map((row) => (
+            <SigportRow key={row.id} row={row} busy={view.value.busy} onChoose$={choose} />
+          ))}
+        </ul>
 
-          {rows.value.others.length > 0 && (
-            <details class="sigport-others">
-              <summary>Other ways ({rows.value.others.length})</summary>
-              <ul class="sigport-rows">
-                {rows.value.others.map((row) => (
-                  <SigportRow key={row.id} row={row} busy={view.value.busy} onChoose$={choose} />
-                ))}
-              </ul>
-            </details>
-          )}
+        {rows.value.others.length > 0 && (
+          <details class="mt-3">
+            <summary class="cursor-pointer list-none text-xs text-neutral-500 hover:text-black [&::-webkit-details-marker]:hidden dark:text-neutral-400 dark:hover:text-white">
+              Other ways ({rows.value.others.length})
+            </summary>
+            <ul class="mt-2 grid list-none gap-2 p-0">
+              {rows.value.others.map((row) => (
+                <SigportRow key={row.id} row={row} busy={view.value.busy} onChoose$={choose} />
+              ))}
+            </ul>
+          </details>
+        )}
 
+        <button
+          type="button"
+          class={LINK}
+          onClick$={() => sigport.openCatalog('remote')}
+        >
+          Primal, Clave, Amber…
+        </button>
+
+        {view.value.activePubkey && (
           <button
             type="button"
-            class="sigport-catalog-open"
-            onClick$={() => sigport.openCatalog('remote')}
+            class="mt-3 block cursor-pointer rounded-md border border-neutral-200 bg-transparent px-2.5 py-1.5 text-xs text-black hover:bg-neutral-50 dark:border-neutral-800 dark:text-white dark:hover:bg-neutral-900"
+            onClick$={() => sigport.signOut()}
           >
-            Primal, Clave, Amber…
+            Sign out
           </button>
-        </>
-      )}
+        )}
+      </>
+    );
+  },
+);
 
-      <SigportScreens onAccount$={props.onAccount$} />
+export const SigportSignIn = component$<SigportSignInProps>((props) => {
+  const { view } = useSigport();
 
-      {failure.value && (
-        <p class="sigport-error" role="alert">
-          {failure.value}
-          <button type="button" onClick$={() => (failure.value = '')}>
-            Dismiss
-          </button>
-        </p>
-      )}
+  return (
+    <section
+      class="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-black dark:shadow-none"
+      aria-busy={view.value.busy}
+    >
+      {props.title && <h2 class="mb-3 text-sm font-medium">{props.title}</h2>}
+      <SigportListBody
+        visible={view.value.screen === 'list'}
+        onAccount$={props.onAccount$}
+      />
     </section>
   );
 });

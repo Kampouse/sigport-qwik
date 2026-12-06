@@ -24,7 +24,12 @@ export default component$(() => {
         )}
         <RouterHead />
       </head>
-      <body lang="en">
+      {/* Every default the stylesheet used to carry lives on the body:
+          page fill, type, antialiasing, invert-on-select, both schemes. */}
+      <body
+        lang="en"
+        class="min-h-screen bg-white font-sans text-sm text-black antialiased scheme-light-dark selection:bg-black selection:text-white dark:bg-black dark:text-white dark:selection:bg-white dark:selection:text-black"
+      >
         <RouterOutlet />
       </body>
     </QwikCityProvider>

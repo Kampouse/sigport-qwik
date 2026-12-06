@@ -9,12 +9,15 @@ export default component$(() => {
   const { view } = useSigport();
 
   return (
-    <main class="page">
-      <h1>Sigport × Qwik</h1>
-      <p class="lede">Nostr sign-in on the headless API — no framework binding.</p>
+    <main class="mx-auto max-w-[380px] px-6 pt-[88px] pb-16">
+      <h1 class="mb-1.5 text-2xl leading-tight font-semibold tracking-tight">
+        Sign in
+      </h1>
+      <p class="mb-7 text-sm text-neutral-500 dark:text-neutral-400">
+        to continue to Sigport — a wallet, a passkey or a signer app.
+      </p>
 
       <AccountGate pubkey={view.value.activePubkey ?? ""} />
-
     </main>
   );
 });

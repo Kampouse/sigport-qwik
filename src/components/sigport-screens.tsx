@@ -1,10 +1,18 @@
-import { $, component$, useComputed$, useSignal, type PropFunction } from '@builder.io/qwik';
+import {
+  $,
+  component$,
+  useComputed$,
+  useSignal,
+  useVisibleTask$,
+  type PropFunction,
+} from '@builder.io/qwik';
 import { sigport } from '~/lib/sigport';
 import { useSigport } from '~/lib/use-sigport';
 import { SigportButton } from './sigport-button';
+import { SigportError } from './sigport-error';
 import { SigportViewScreen } from './sigport-view-screen';
 import { SigportQr } from './sigport-qr';
-import { SigportRelays } from './sigport-relays';
+import { PAIRING_RELAYS } from '~/lib/relays';
 
 export interface SigportScreensProps {
   /** Called with the public key after a screen signs someone in. */
@@ -33,7 +41,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
     failure.value = '';
     const values: Record<string, string> = {};
     document
-      .querySelectorAll<HTMLInputElement>('.sigport-view-field input')
+      .querySelectorAll<HTMLInputElement>('[data-sigport-field] input')
       .forEach((input) => {
         values[input.name] = input.value;
       });
@@ -74,20 +82,41 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
     }
   });
 
-  /** Re-pair through one relay when the current set never answers. */
-  const useRelay = $(async (url: string) => {
+  /** Another code through the relays that answer; no relay picker in the UI. */
+  const retryPair = $(async () => {
     failure.value = '';
     try {
-      await sigport.setPairingRelays([url]);
-      // A remembered relay only takes effect on the NEXT code, so restart it.
-      sigport.back();
-      await sigport.choose('remote');
+      await sigport.setPairingRelays(PAIRING_RELAYS);
     } catch (error) {
-      failure.value = `relay switch failed: ${(error as Error)?.message ?? String(error)}`;
+      failure.value = `pairing failed: ${(error as Error)?.message ?? String(error)}`;
     }
   });
 
+  // A phone cannot scan its own screen: it needs the deep link, not a QR.
+  const touch = useSignal(false);
+
+  useVisibleTask$(
+    ({ cleanup }) => {
+      const query = window.matchMedia('(pointer: coarse)');
+      touch.value = query.matches;
+      const onChange = () => {
+        touch.value = query.matches;
+      };
+      query.addEventListener('change', onChange);
+      cleanup(() => query.removeEventListener('change', onChange));
+    },
+    { strategy: 'document-ready' },
+  );
+
   const pairing = useComputed$(() => view.value.pairing);
+
+  /** A faint text link: the one non-button affordance Vercel allows itself. */
+  const link = [
+    'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs',
+    'text-neutral-500 underline underline-offset-2 hover:text-black',
+    'dark:text-neutral-400 dark:hover:text-white',
+  ].join(' ');
+  const note = 'mt-3 text-xs text-neutral-500 dark:text-neutral-400';
 
   return (
     <>
@@ -96,18 +125,21 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       )}
 
       {view.value.screen === 'catalog' && (
-        <div class="sigport-catalog">
-          <p class="sigport-note">Signer apps — the key stays on your phone</p>
+        <div class="mt-1">
+          <p class={note}>Signer apps — the key stays on your phone</p>
           {catalog.value.shown.map((app) =>
             app.link === 'download' ? (
               <a
                 key={app.id}
-                class="sigport-catalog-link"
+                class={link}
                 href={app.href}
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                Get {app.name} <small>{app.platforms}</small>
+                Get {app.name}
+                <small class="ml-1.5 text-[11px] text-neutral-500">
+                  {app.platforms}
+                </small>
               </a>
             ) : (
               <SigportButton
@@ -123,8 +155,8 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       )}
 
       {view.value.screen === 'unlock' && (
-        <div class="sigport-unlock">
-          <p class="sigport-note">This account needs unlocking before it can sign</p>
+        <div class="mt-1">
+          <p class={note}>This account needs unlocking before it can sign</p>
           <SigportButton
             label="Unlock"
             primary
@@ -135,25 +167,45 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       )}
 
       {pairing.value && (
-        <div class="sigport-pairing">
+        <div class="mt-1">
           {pairing.value.uri ? (
             <>
-              <SigportQr value={pairing.value.uri} />
-              <p class="sigport-note">Scan with Primal, Clave, Amber or Nsec.app</p>
-              <SigportButton
-                label="Open the signer app"
-                primary
-                onClick$={() => (window.location.href = pairing.value!.uri!)}
-              />
-              <p class="sigport-note">or copy the code into the app</p>
-              <a class="sigport-uri" href={pairing.value.uri}>
+              {!touch.value && (
+                <>
+                  <SigportQr
+                    value={pairing.value.uri}
+                    class="mx-auto mb-4 block rounded-lg border border-neutral-200 bg-white p-2 dark:border-neutral-800"
+                  />
+                  <p class={note}>
+                    Scan with Primal, Clave, Amber or Nsec.app
+                  </p>
+                </>
+              )}
+
+              {/* A real anchor, not `location.href =`: iOS only opens an
+                  installed app from a direct tap on a custom-scheme link. */}
+              <a
+                class="mt-2 flex min-h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-transparent bg-black px-3 py-1.5 text-center text-sm font-medium text-white no-underline transition hover:opacity-85 active:scale-[0.995] dark:bg-white dark:text-black"
+                href={pairing.value.uri}
+              >
+                Open the signer app
+              </a>
+
+              <p class={note}>
+                {touch.value
+                  ? 'Approve there — the key never leaves the app'
+                  : 'or copy the code into the app'}
+              </p>
+              <a
+                class="mt-2.5 block break-all rounded-lg border border-neutral-200 px-3 py-2.5 font-mono text-[11px] leading-snug text-neutral-500 no-underline hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-400"
+                href={pairing.value.uri}
+              >
                 <code>{pairing.value.uri}</code>
               </a>
-              <SigportRelays onUse$={useRelay} />
 
               <button
                 type="button"
-                class="sigport-catalog-open"
+                class={link}
                 onClick$={() => sigport.openCatalog('remote')}
               >
                 Which apps can scan this?
@@ -161,15 +213,8 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
             </>
           ) : (
             <>
-              <p class="sigport-note">Waiting for a relay to answer…</p>
-              <ul class="sigport-checks">
-                {pairing.value.checks.map((check) => (
-                  <li key={check.url} data-status={check.status}>
-                    {check.url.replace(/^wss:\/\//, "")} — {check.status}
-                  </li>
-                ))}
-              </ul>
-              <SigportRelays onUse$={useRelay} />
+              <p class={note}>Connecting to a relay…</p>
+              <SigportButton label="Try again" onClick$={retryPair} />
             </>
           )}
           <SigportButton label="Back" onClick$={back} />
@@ -177,21 +222,17 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       )}
 
       {failure.value && (
-        <p class="sigport-error" role="alert">
-          {failure.value}
-          <button type="button" onClick$={() => (failure.value = '')}>
-            Dismiss
-          </button>
-        </p>
+        <SigportError
+          message={failure.value}
+          onDismiss$={$(() => (failure.value = ''))}
+        />
       )}
 
       {view.value.error && (
-        <p class="sigport-error" role="alert">
-          {view.value.error}
-          <button type="button" onClick$={() => sigport.dismissError()}>
-            Dismiss
-          </button>
-        </p>
+        <SigportError
+          message={view.value.error}
+          onDismiss$={$(() => sigport.dismissError())}
+        />
       )}
     </>
   );

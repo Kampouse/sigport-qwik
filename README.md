@@ -30,6 +30,27 @@ shell that fails in this environment, so `build` is explicit
 | `src/components/sigport-view-screen.tsx` | one adapter screen: fields + action buttons |
 | `src/components/sigport-screens.tsx` | every non-list screen: view, catalog, unlock, pairing |
 | `src/components/sigport-qr.tsx` | pairing QR — one SVG path from `qrcode`'s `create()` matrix |
+| `src/components/sigport-error.tsx` | a failure: hairline red, the text, one Dismiss |
+| `src/components/sigport-options.tsx` | the card's buttons — provider rows + the QR entry |
+
+## Styling: Tailwind v4, no stylesheet
+
+There is no `.sigport-*` CSS any more — every class in the JSX is a Tailwind
+utility, so a component cannot drift from its style. `src/global.css` is only
+`@import "tailwindcss"` plus the two font stacks in `@theme`; `tailwindcss()`
+from `@tailwindcss/vite` is a Vite plugin in `vite.config.ts` (no PostCSS, no
+`tailwind.config.js`), so the same setup covers the client build and the SSG
+adapter. Page fill, type, antialiasing, `scheme-light-dark` and the
+invert-on-select all live on `<body>` in `src/root.tsx`; `dark:` follows
+`prefers-color-scheme`, verified by emulating both schemes.
+
+**Never let two utilities of the same property compete.** Tailwind resolves
+them by **stylesheet** order, not class order — `bg-white bg-black` is white,
+and `justify-start justify-center` is left-aligned, whatever order you wrote
+them in. That painted the primary button white-on-white and left it
+left-aligned on the first conversion. The base class list now carries shape
+only (`flex min-h-10 rounded-lg border px-3 py-1.5 text-sm`), and each variant
+branch owns its own colours and alignment.
 
 ## Two kits, one set of screens
 

@@ -6,6 +6,8 @@ export interface SigportQrProps {
   value: string;
   /** Pixel width of the drawing. */
   size?: number;
+  /** Layout classes; the white plate stays, a code is not a code on black. */
+  class?: string;
 }
 
 /** One SVG path covering every dark module, so the code is a single node. */
@@ -35,7 +37,7 @@ export const SigportQr = component$<SigportQrProps>((props) => {
 
   return (
     <svg
-      class="sigport-qr"
+      class={props.class ?? 'block'}
       width={side}
       height={side}
       viewBox={`-1 -1 ${box} ${box}`}
