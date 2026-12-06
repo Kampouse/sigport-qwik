@@ -42,6 +42,13 @@ local identity, a pairing and an unlock behave identically in either one — and
 both are self-contained, so **render one kit per page**, never both, or the two
 copies of `SigportScreens` end up in the DOM side by side.
 
+The SDK's default pairing relays (`relay.damus.io`, `nos.lol`, `relay.nsec.app`)
+never complete a WebSocket from every network — two of them time out and damus
+errors on a filtered connection, so no pairing code ever exists and the panel
+sits on "waiting for a relay" with no QR. `src/lib/relays.ts` pairs through
+`relay.primal.net` first (all five there answered a raw `new WebSocket()`),
+with a picker to re-pair through another one.
+
 A NIP-46 pairing is scanned, not pasted: `SigportQr` draws the
 `nostrconnect://` URI as one SVG path (37 modules, error correction M, 208px)
 with a white quiet zone, and the copyable code stays under it for a desktop

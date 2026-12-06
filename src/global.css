@@ -402,3 +402,25 @@ h1 {
 .sigport-checks li[data-status='failed'] {
   color: #f87171;
 }
+
+.sigport-relays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sigport-relay {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5f5;
+  font: inherit;
+  font-size: 11px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.sigport-relay:hover {
+  border-color: #3a4a6a;
+}

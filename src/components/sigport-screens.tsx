@@ -4,6 +4,7 @@ import { useSigport } from '~/lib/use-sigport';
 import { SigportButton } from './sigport-button';
 import { SigportViewScreen } from './sigport-view-screen';
 import { SigportQr } from './sigport-qr';
+import { SigportRelays } from './sigport-relays';
 
 export interface SigportScreensProps {
   /** Called with the public key after a screen signs someone in. */
@@ -73,6 +74,19 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
     }
   });
 
+  /** Re-pair through one relay when the current set never answers. */
+  const useRelay = $(async (url: string) => {
+    failure.value = '';
+    try {
+      await sigport.setPairingRelays([url]);
+      // A remembered relay only takes effect on the NEXT code, so restart it.
+      sigport.back();
+      await sigport.choose('remote');
+    } catch (error) {
+      failure.value = `relay switch failed: ${(error as Error)?.message ?? String(error)}`;
+    }
+  });
+
   const pairing = useComputed$(() => view.value.pairing);
 
   return (
@@ -135,6 +149,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
               <a class="sigport-uri" href={pairing.value.uri}>
                 <code>{pairing.value.uri}</code>
               </a>
+              <SigportRelays onUse$={useRelay} />
             </>
           ) : (
             <>
@@ -146,6 +161,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
                   </li>
                 ))}
               </ul>
+              <SigportRelays onUse$={useRelay} />
             </>
           )}
           <SigportButton label="Back" onClick$={back} />
