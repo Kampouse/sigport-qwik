@@ -25,7 +25,8 @@ const LINK =
  * that have to be drawn and run through `sigport.run`.
  */
 export const SigportScreens = component$<SigportScreensProps>((props) => {
-  const { view, catalog, screenView } = useSigport();
+  const { view, catalog, pairingUri, pairingWaiting, hasPairing, screen, hasScreen } =
+    useSigport();
   const failure = useSignal('');
 
   const back = $(() => {
@@ -91,24 +92,30 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
 
   const openCatalog = $(() => sigport.openCatalog('remote'));
 
-  // Read every field of the store ONCE, into a local, before any JSX exists.
-  // A nullable read inside a JSX branch is evaluated after the guard passed:
-  // approving on the phone set `pairing` to null between the two reads, and the
-  // page died in `pairing.value.uri` — `QWIK ERROR can't access property
-  // "uri", t.value is null`. Children are lazy thunks, the guard is not.
+  // Only NON-NULLABLE computed reads reach the JSX. A local derived from the
+  // store (`const code = state.pairing`) is turned back into a lazy getter over
+  // the raw read by the optimizer — `i(l => l.pairing.uri, [e])` — which threw
+  // `l.pairing is null` when the phone approved. `pairingUri.value` is a string.
   const state = view.value;
-  const code = state.pairing;
-  const viewScreen = screenView.value;
+  const viewScreen = screen.value;
   const apps = catalog.value;
 
+  // Keyed, not positional: a fragment whose child count changes left the old
+  // panel in the DOM, so `back()` and an approving phone both kept a screen on
+  // screen that the store had already left.
   return (
-    <>
-      {viewScreen && (
-        <SigportViewScreen view={viewScreen} onRun$={run} onBack$={back} />
+    <div class="contents">
+      {hasScreen.value && (
+        <SigportViewScreen
+          key="view"
+          view={viewScreen}
+          onRun$={run}
+          onBack$={back}
+        />
       )}
 
       {state.screen === 'catalog' && (
-        <div class="mt-1">
+        <div key="catalog" class="mt-1">
           <p class={NOTE}>Signer apps — the key stays on your phone</p>
           {apps.shown.map((app) =>
             app.link === 'download' ? (
@@ -138,7 +145,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       )}
 
       {state.screen === 'unlock' && (
-        <div class="mt-1">
+        <div key="unlock" class="mt-1">
           <p class={NOTE}>This account needs unlocking before it can sign</p>
           <SigportButton
             label="Unlock"
@@ -149,9 +156,11 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
         </div>
       )}
 
-      {code && (
+      {hasPairing.value && (
         <SigportPairingPanel
-          pairing={code}
+          key="pairing"
+          uri={pairingUri.value}
+          waiting={pairingWaiting.value}
           onBack$={back}
           onRetry$={retryPair}
           onCatalog$={openCatalog}
@@ -160,6 +169,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
 
       {failure.value && (
         <SigportError
+          key="failure"
           message={failure.value}
           onDismiss$={$(() => (failure.value = ''))}
         />
@@ -167,10 +177,11 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
 
       {state.error && (
         <SigportError
+          key="error"
           message={state.error}
           onDismiss$={$(() => sigport.dismissError())}
         />
       )}
-    </>
+    </div>
   );
 });

@@ -1,4 +1,4 @@
-import { useSignal, useVisibleTask$ } from '@builder.io/qwik';
+import { useComputed$, useSignal, useVisibleTask$ } from '@builder.io/qwik';
 import {
   describeCatalog,
   describeRows,
@@ -85,6 +85,13 @@ const EMPTY: SigportView = {
 };
 
 const NO_CATALOG: SigportCatalog = { shown: [], hidden: [] };
+const NO_SCREEN: SigportScreenView = {
+  title: '',
+  lede: null,
+  note: null,
+  fields: [],
+  actions: [],
+};
 
 /** Module scope: a QRL may statically import this, but never capture a closure. */
 const viewOf = (state: SigportState): SigportView => ({
@@ -178,7 +185,6 @@ export const useSigport = () => {
       rows.value = describeRows(sigport, sigport.getState());
       catalog.value = catalogOf(sigport.getState());
       screenView.value = screenViewOf(sigport.getState());
-      screenView.value = screenViewOf(sigport.getState());
 
       // Detection reads the page, so it only runs here — never in a loader.
       await sigport.detect();
@@ -186,7 +192,6 @@ export const useSigport = () => {
       view.value = viewOf(sigport.getState());
       rows.value = describeRows(sigport, sigport.getState());
       catalog.value = catalogOf(sigport.getState());
-      screenView.value = screenViewOf(sigport.getState());
       screenView.value = screenViewOf(sigport.getState());
     } catch (error) {
       view.value = {
@@ -196,32 +201,22 @@ export const useSigport = () => {
       return;
     }
 
-    // `subscribe` returns its unsubscribe — exactly the task's cleanup.
-    //
-    // The update is DEFERRED by a macrotask on purpose: a signal write made
-    // inside a QRL's synchronous body does not re-render (Back moved the store
-    // to `list` and the DOM stayed on the pairing panel, silently). A write
-    // from a resumed task does, and the store keeps its own latest state.
-    const stopState = sigport.subscribe(() => {
-      setTimeout(() => {
-        const state = sigport.getState();
-        view.value = viewOf(state);
-        rows.value = describeRows(sigport, state);
-        catalog.value = catalogOf(state);
-        screenView.value = screenViewOf(state);
-      }, 0);
-    });
+    const refresh = () => {
+      const state = sigport.getState();
+      view.value = viewOf(state);
+      rows.value = describeRows(sigport, state);
+      catalog.value = catalogOf(state);
+      screenView.value = screenViewOf(state);
+    };
+
+    // `subscribe` returns its unsubscribe — exactly the task's cleanup. The write
+    // is SYNCHRONOUS: a deferred one (setTimeout) updated these signals and
+    // never re-rendered the component that owns them (measured: `[sub] write
+    // list` logged, no `[render]` followed and the panel stayed on screen).
+    const stopState = sigport.subscribe(refresh);
 
     // A sign-in that finishes later (bunker, wallet) changes the manager first.
-    const stopActive = sigport.manager?.active$?.subscribe(() => {
-      setTimeout(() => {
-        const state = sigport.getState();
-        view.value = viewOf(state);
-        rows.value = describeRows(sigport, state);
-        catalog.value = catalogOf(state);
-        screenView.value = screenViewOf(state);
-      }, 0);
-    });
+    const stopActive = sigport.manager?.active$?.subscribe(refresh);
 
     cleanup(() => {
       stopState();
@@ -229,5 +224,29 @@ export const useSigport = () => {
     });
   }, { strategy: 'document-ready' });
 
-  return { view, rows, catalog, screenView };
+  // Nullable store fields are reduced to NON-NULLABLE computed signals. The
+  // optimizer turns a body local (`const code = state.pairing`) back into a lazy
+  // getter over the raw read — `i(l => l.pairing.uri, [e])` — which crashed
+  // again with `l.pairing is null` when the phone approved. A computed read
+  // (`pairingUri.value`) can never hand out null, so inlining is harmless.
+  const pairingUri = useComputed$(() => view.value.pairing?.uri ?? '');
+  const pairingWaiting = useComputed$(() => {
+    const pairing = view.value.pairing;
+    return pairing !== null && !pairing.uri;
+  });
+  const hasPairing = useComputed$(() => view.value.pairing !== null);
+  const screen = useComputed$(() => screenView.value ?? NO_SCREEN);
+  const hasScreen = useComputed$(() => screenView.value !== null);
+
+  return {
+    view,
+    rows,
+    catalog,
+    screenView,
+    pairingUri,
+    pairingWaiting,
+    hasPairing,
+    screen,
+    hasScreen,
+  };
 };

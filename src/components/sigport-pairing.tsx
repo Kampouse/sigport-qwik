@@ -1,11 +1,12 @@
 import { component$, type PropFunction } from '@builder.io/qwik';
-import type { SigportPairing } from '~/lib/use-sigport';
 import { SigportButton } from './sigport-button';
 import { SigportQr } from './sigport-qr';
 
 export interface SigportPairingProps {
-  /** A pairing that EXISTS — never `null`. The parent guards on a prop. */
-  pairing: SigportPairing;
+  /** The `nostrconnect://` code; `''` while the relays are still checked. */
+  uri: string;
+  /** True while no relay has answered yet. */
+  waiting: boolean;
   onBack$: PropFunction<() => void>;
   onRetry$: PropFunction<() => void>;
   onCatalog$: PropFunction<() => void>;
@@ -17,27 +18,33 @@ const LINK =
 const NOTE = 'mt-3 text-xs text-neutral-500 dark:text-neutral-400';
 
 /**
- * A pairing in progress. Takes the pairing as a PROP.
+ * A pairing in progress — plain strings and booleans, nothing dereferenceable.
  *
- * Reading `pairing.value` twice in one JSX tree is a crash, not a staleness
- * bug: Qwik compiles JSX children into lazy thunks, so `{pairing.value && …
- * pairing.value.uri}` evaluates the guard in one render pass and the body in a
- * later one. When the phone actually approves, the pairing goes null between
- * the two reads and the page dies with
- * `QWIK ERROR can't access property "uri", t.value is null`.
+ * The store's `pairing` is null while relays are checked and null again once
+ * the phone approves, and Qwik re-evaluates a JSX attribute in a LATER pass
+ * than the render that built it (`i(l => l.pairing.uri, [e])` in the compiled
+ * bundle). Each null read here has already killed a page:
+ * `can't access property "uri", t.value is null`, then `l.pairing is null`.
+ * A `string` prop cannot be null, so nothing here can throw.
  */
 export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
-  const pair = props.pairing;
+  const uri = props.uri;
+  const waiting = props.waiting;
 
   return (
     <div class="mt-1">
-      {pair.uri ? (
+      {waiting ? (
         <>
-          {/* `pointer-coarse:` is the media query itself — a phone cannot
-              scan its own screen, so it gets the deep link only. No signal,
-              no `useVisibleTask$`, no matchMedia listener to get wrong. */}
+          <p class={NOTE}>Connecting to a relay…</p>
+          <SigportButton label="Try again" onClick$={props.onRetry$} />
+        </>
+      ) : (
+        <>
+          {/* `pointer-coarse:` is the media query: a phone cannot scan its
+              own screen, so it gets the deep link only. No signal, no
+              `useVisibleTask$`, no matchMedia listener to get wrong. */}
           <SigportQr
-            value={pair.uri}
+            value={uri}
             class="pointer-coarse:hidden mx-auto mb-4 block rounded-lg border border-neutral-200 bg-white p-2 dark:border-neutral-800"
           />
           <p class={NOTE + ' pointer-coarse:hidden'}>
@@ -48,7 +55,7 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
               installed app from a direct tap on a custom-scheme link. */}
           <a
             class="mt-2 flex min-h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-transparent bg-black px-3 py-1.5 text-center text-sm font-medium text-white no-underline transition hover:opacity-85 active:scale-[0.995] dark:bg-white dark:text-black"
-            href={pair.uri}
+            href={uri}
           >
             Open the signer app
           </a>
@@ -61,19 +68,14 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
           </p>
           <a
             class="mt-2.5 block break-all rounded-lg border border-neutral-200 px-3 py-2.5 font-mono text-[11px] leading-snug text-neutral-500 no-underline hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-400"
-            href={pair.uri}
+            href={uri}
           >
-            <code>{pair.uri}</code>
+            <code>{uri}</code>
           </a>
 
           <button type="button" class={LINK} onClick$={props.onCatalog$}>
             Which apps can scan this?
           </button>
-        </>
-      ) : (
-        <>
-          <p class={NOTE}>Connecting to a relay…</p>
-          <SigportButton label="Try again" onClick$={props.onRetry$} />
         </>
       )}
       <SigportButton label="Back" onClick$={props.onBack$} />
