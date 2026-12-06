@@ -1,11 +1,14 @@
 import { component$, type PropFunction } from '@builder.io/qwik';
 import type { Row } from '@sigport/core';
+import { cx } from '../cx';
 
 export interface SigportRowProps {
   row: Row;
   busy: boolean;
   /** Called with the row's id; the panel decides what that means. */
   onChoose$: PropFunction<(id: string) => void>;
+  /** Merged into the row's `<li>`. */
+  class?: string;
 }
 
 /**
@@ -18,15 +21,15 @@ export const SigportRow = component$<SigportRowProps>((props) => {
   const { row } = props;
 
   return (
-    <li>
+    <li class={cx(props.class)}>
       <button
         type="button"
         disabled={!row.enabled || props.busy}
         onClick$={() => props.onChoose$(row.id)}
-        class={[
+        class={cx([
           'flex min-h-10 w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50',
           row.dashed && 'border-dashed',
-        ]}
+        ])}
       >
         {row.logo && <img src={row.logo} alt="" width={22} height={22} />}
         <span class="text-sm font-medium">{row.label}</span>

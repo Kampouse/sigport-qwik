@@ -9,6 +9,12 @@ export interface SigportLoginProps {
   title?: string;
   /** Row ids to offer, in this order. */
   ids?: readonly string[];
+  /** Relays a pairing goes through; `PAIRING_RELAYS` by default. */
+  relays?: readonly string[];
+  /** Merged into the card. */
+  class?: string;
+  /** Copy overrides — see `OPTION_LABELS`, `PAIRING_LABELS`, `SCREEN_LABELS`. */
+  labels?: Partial<Record<string, string>>;
   /** Called with the public key of the account that signed in. */
   onAccount$?: PropFunction<(pubkey: string) => void>;
 }
@@ -31,6 +37,9 @@ export const SigportLogin = component$<SigportLoginProps>((props) => {
     <SigportProviders
       title={props.title}
       ids={props.ids}
+      relays={props.relays}
+      class={props.class}
+      labels={props.labels}
       onAccount$={props.onAccount$}
     />
   );

@@ -57,12 +57,13 @@ source and this app's Qwik optimizer transforms it, which keeps its `$` and its
 components resumable. `src/global.css` names the package in `@source` because
 Tailwind does not scan `node_modules`.
 
-| File                   | Job                                                            |
-| ---------------------- | -------------------------------------------------------------- |
-| `account-gate.tsx`     | signed-out ⇒ `SigportLogin`; signed-in ⇒ the pubkey + Sign out |
-| `theme-toggle.tsx`     | the `html.dark` switch (both icons in CSS)                     |
-| `routes/index.tsx`     | the demo page                                                  |
-| `routes/all/index.tsx` | the full list kit                                              |
+| File                      | Job                                                            |
+| ------------------------- | -------------------------------------------------------------- |
+| `account-gate.tsx`        | signed-out ⇒ `SigportLogin`; signed-in ⇒ the pubkey + Sign out |
+| `theme-toggle.tsx`        | the `html.dark` switch (both icons in CSS)                     |
+| `routes/index.tsx`        | the demo page                                                  |
+| `routes/all/index.tsx`    | the full list kit                                              |
+| `routes/custom/index.tsx` | the same card, restyled and reworded from outside              |
 
 Every other component lives in `packages/sigport-qwik` — see its README for the
 full surface (`SigportLogin`, `useSigport`, `session` and the primitives).

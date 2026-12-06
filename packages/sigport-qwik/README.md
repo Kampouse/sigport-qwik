@@ -95,6 +95,34 @@ the utilities are never generated:
 @source "../node_modules/@jemartel01/sigport-qwik/src";
 ```
 
+## Making it yours
+
+Nothing is forked to restyle the card. Every component takes a `class` merged
+after its defaults (`cx`, also exported), a `labels` bag merged over the copy, and
+`SigportLogin`/`SigportProviders` take `relays`:
+
+```tsx
+<SigportLogin
+  appName="My app"
+  class="ring-2 ring-link"
+  relays={['wss://relay.example']}
+  labels={{
+    guest: 'Enter anonymously',
+    scan: 'Pair a signer app',
+    scanNote: 'any NIP-46 app',
+    back: 'Go back',
+  }}
+  onAccount$={$((pubkey) => (store.pubkey = pubkey))}
+/>
+```
+
+Copy keys live in one map per component — `OPTION_LABELS` (row ids, `scan`,
+`scanNote`), `PAIRING_LABELS` (`scan`, `approve`, `open`, `copy`, `catalog`,
+`waiting`, `retry`, `back`), `SCREEN_LABELS` (`catalog`, `unlock`, `back`),
+`SIGNIN_LABELS` (`loading`, `otherWays`, `catalog`), `VIEW_LABELS` (`back`),
+`ERROR_LABELS` (`dismiss`) — all exported, so a translation is a plain object
+and no component has to change.
+
 ## `Show`
 
 `@builder.io/qwik` 1.x has no conditional branch — the ternary is the only form,

@@ -16,6 +16,13 @@ export interface SigportOptionsProps {
   /** Row ids to offer, in this order. */
   ids?: readonly string[];
   onAccount$?: PropFunction<(pubkey: string) => void>;
+  /** Relays a pairing goes through; `PAIRING_RELAYS` by default. */
+  relays?: readonly string[];
+  /**
+   * Copy, keyed by row id (`extension`, `passkey`, `local`, `guest`,
+   * `readonly`, `scan`, `scanNote`) — a host translates or rewords here.
+   */
+  labels?: Partial<Record<string, string>>;
 }
 
 const DEFAULT_IDS: readonly string[] = [
@@ -26,12 +33,14 @@ const DEFAULT_IDS: readonly string[] = [
 ];
 
 /** Google-style wording per row id. */
-const LABELS: Readonly<Record<string, string>> = {
+export const OPTION_LABELS: Readonly<Record<string, string>> = {
   extension: 'Continue with a browser extension',
   passkey: 'Continue with a passkey',
   local: 'Create a new identity',
   guest: 'Continue as a guest',
   readonly: 'Continue read-only',
+  scan: 'Scan a QR code to log in',
+  scanNote: 'Primal, Clave, Amber, Nsec.app',
 };
 
 /**
@@ -59,7 +68,8 @@ export const SigportOptions = component$<SigportOptionsProps>((props) => {
       await session().choose(id);
       // `setPairingRelays` needs the view screen open, and only then does it
       // store the relays and make a code — it is a no-op on the list screen.
-      if (id === 'remote') await session().setPairingRelays(PAIRING_RELAYS);
+      if (id === 'remote')
+        await session().setPairingRelays(props.relays ?? PAIRING_RELAYS);
       const pubkey = session().manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
     } catch (error) {
@@ -73,7 +83,11 @@ export const SigportOptions = component$<SigportOptionsProps>((props) => {
         <SigportButton
           key={row.id}
           icon={row.icon}
-          label={LABELS[row.id] ?? `Continue with ${row.label}`}
+          label={
+            props.labels?.[row.id] ??
+            OPTION_LABELS[row.id] ??
+            `Continue with ${row.label}`
+          }
           note={row.note}
           disabled={!row.enabled || view.value.busy}
           dashed={row.dashed}
@@ -83,8 +97,8 @@ export const SigportOptions = component$<SigportOptionsProps>((props) => {
 
       <SigportButton
         icon={ICONS.phone}
-        label="Scan a QR code to log in"
-        note="Primal, Clave, Amber, Nsec.app"
+        label={props.labels?.scan ?? OPTION_LABELS.scan}
+        note={props.labels?.scanNote ?? OPTION_LABELS.scanNote}
         onClick$={() => choose('remote')}
       />
 

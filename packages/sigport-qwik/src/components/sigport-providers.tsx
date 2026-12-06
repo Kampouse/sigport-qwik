@@ -2,6 +2,7 @@ import { component$, useComputed$, type PropFunction } from '@builder.io/qwik';
 import { useSigport } from '../use-sigport';
 import { SigportOptions } from './sigport-options';
 import { SigportScreens } from './sigport-screens';
+import { cx } from '../cx';
 import { Show } from './show';
 
 export interface SigportProvidersProps {
@@ -11,6 +12,16 @@ export interface SigportProvidersProps {
   ids?: readonly string[];
   /** The signed-in account's public key (hex) — plain JSON. */
   onAccount$?: PropFunction<(pubkey: string) => void>;
+  /** Relays a pairing goes through; `PAIRING_RELAYS` by default. */
+  relays?: readonly string[];
+  /**
+   * Copy for the rows and screens, keyed by row id or by the label maps
+   * (`OPTION_LABELS`, `PAIRING_LABELS`, `SCREEN_LABELS`) — one bag, merged
+   * over the defaults.
+   */
+  labels?: Partial<Record<string, string>>;
+  /** Merged into the card's `<section>`, after its defaults. */
+  class?: string;
 }
 
 /**
@@ -35,7 +46,10 @@ export const SigportProviders = component$<SigportProvidersProps>((props) => {
 
   return (
     <section
-      class="rounded-xl border border-border bg-card p-5 text-card-foreground"
+      class={cx(
+        'rounded-xl border border-border bg-card p-5 text-card-foreground',
+        props.class,
+      )}
       aria-busy={view.value.busy}
       data-screen={view.value.screen}
       data-busy={String(busy.value)}
@@ -47,9 +61,20 @@ export const SigportProviders = component$<SigportProvidersProps>((props) => {
       )}
       <Show
         when$={() => busy.value}
-        then$={() => <SigportScreens onAccount$={props.onAccount$} />}
+        then$={() => (
+          <SigportScreens
+            onAccount$={props.onAccount$}
+            relays={props.relays}
+            labels={props.labels}
+          />
+        )}
         else$={() => (
-          <SigportOptions ids={props.ids} onAccount$={props.onAccount$} />
+          <SigportOptions
+            ids={props.ids}
+            onAccount$={props.onAccount$}
+            relays={props.relays}
+            labels={props.labels}
+          />
         )}
       />
     </section>

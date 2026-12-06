@@ -15,27 +15,33 @@
  * `useSigport()` gives the plain-JSON state for a signed-in line or custom UI,
  * and `session()` is the store itself, for `signOut()` and the account manager.
  */
+export { cx, type ClassValue } from './cx';
 export { SigportLogin, type SigportLoginProps } from './login';
 export {
   SigportSignIn,
   type SigportSignInProps,
+  SIGNIN_LABELS,
 } from './components/sigport-signin';
 export { SigportProviders } from './components/sigport-providers';
 export {
   SigportOptions,
   type SigportOptionsProps,
+  OPTION_LABELS,
 } from './components/sigport-options';
 export {
   SigportScreens,
   type SigportScreensProps,
+  SCREEN_LABELS,
 } from './components/sigport-screens';
 export {
   SigportPairingPanel,
   type SigportPairingProps,
+  PAIRING_LABELS,
 } from './components/sigport-pairing';
 export {
   SigportViewScreen,
   type SigportViewScreenProps,
+  VIEW_LABELS,
 } from './components/sigport-view-screen';
 export {
   SigportButton,
@@ -45,6 +51,7 @@ export { SigportRow, type SigportRowProps } from './components/sigport-row';
 export {
   SigportError,
   type SigportErrorProps,
+  ERROR_LABELS,
 } from './components/sigport-error';
 export { SigportQr, type SigportQrProps } from './components/sigport-qr';
 export { session, setAppName } from './session';

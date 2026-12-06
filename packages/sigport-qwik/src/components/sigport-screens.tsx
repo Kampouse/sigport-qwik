@@ -6,10 +6,24 @@ import { SigportError } from './sigport-error';
 import { SigportPairingPanel } from './sigport-pairing';
 import { SigportViewScreen } from './sigport-view-screen';
 import { PAIRING_RELAYS } from '../relays';
+import { cx } from '../cx';
+
+/** The screens' copy; `back` is every Back button on the card. */
+export const SCREEN_LABELS = {
+  catalog: 'Signer apps — the key stays on your phone',
+  unlock: 'This account needs unlocking before it can sign',
+  back: 'Back',
+} as const;
 
 export interface SigportScreensProps {
   /** Called with the public key after a screen signs someone in. */
   onAccount$?: PropFunction<(pubkey: string) => void>;
+  /** Relays a retry goes through; `PAIRING_RELAYS` by default. */
+  relays?: readonly string[];
+  /** Copy overrides, keyed as `SCREEN_LABELS`. */
+  labels?: Partial<Record<string, string>>;
+  /** Merged into the wrapper (`contents`, so it changes nothing by default). */
+  class?: string;
 }
 
 const NOTE = 'mt-3 text-xs text-muted-foreground';
@@ -28,6 +42,8 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   const { view, catalog, pairingUri, hasPairing, screen, hasScreen } =
     useSigport();
   const failure = useSignal('');
+  const t = (key: string) =>
+    props.labels?.[key] ?? SCREEN_LABELS[key as keyof typeof SCREEN_LABELS];
 
   const back = $(() => {
     failure.value = '';
@@ -84,7 +100,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   const retryPair = $(async () => {
     failure.value = '';
     try {
-      await session().setPairingRelays(PAIRING_RELAYS);
+      await session().setPairingRelays(props.relays ?? PAIRING_RELAYS);
     } catch (error) {
       failure.value = `pairing failed: ${(error as Error)?.message ?? String(error)}`;
     }
@@ -104,7 +120,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   // panel in the DOM, so `back()` and an approving phone both kept a screen on
   // screen that the store had already left.
   return (
-    <div class="contents">
+    <div class={cx('contents', props.class)}>
       {hasScreen.value && (
         <SigportViewScreen
           key="view"
@@ -116,7 +132,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
 
       {state.screen === 'catalog' && (
         <div key="catalog" class="mt-1">
-          <p class={NOTE}>Signer apps — the key stays on your phone</p>
+          <p class={NOTE}>{t('catalog')}</p>
           {apps.shown.map((app) =>
             app.link === 'download' ? (
               <a
@@ -140,19 +156,19 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
               />
             ),
           )}
-          <SigportButton label="Back" onClick$={back} />
+          <SigportButton label={t('back')} onClick$={back} />
         </div>
       )}
 
       {state.screen === 'unlock' && (
         <div key="unlock" class="mt-1">
-          <p class={NOTE}>This account needs unlocking before it can sign</p>
+          <p class={NOTE}>{t('unlock')}</p>
           <SigportButton
             label="Unlock"
             primary
             onClick$={() => unlock(state.screenAccount ?? '')}
           />
-          <SigportButton label="Back" onClick$={back} />
+          <SigportButton label={t('back')} onClick$={back} />
         </div>
       )}
 

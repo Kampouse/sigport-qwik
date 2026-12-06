@@ -1,12 +1,19 @@
 import { component$, type PropFunction } from '@builder.io/qwik';
 import type { SigportScreenView } from '../use-sigport';
 import { SigportButton } from './sigport-button';
+import { cx } from '../cx';
+
+export const VIEW_LABELS = { back: 'Back' } as const;
 
 export interface SigportViewScreenProps {
   /** Plain JSON: `run` callbacks never cross into JSX. */
   view: SigportScreenView;
   onRun$: PropFunction<(actionId: string) => void>;
   onBack$: PropFunction<() => void>;
+  /** Copy overrides, keyed as `VIEW_LABELS`. */
+  labels?: Partial<Record<keyof typeof VIEW_LABELS, string>>;
+  /** Merged into the screen's root. */
+  class?: string;
 }
 
 /**
@@ -19,7 +26,7 @@ export interface SigportViewScreenProps {
  * the person typing. `data-sigport-field` is the attribute `run` queries.
  */
 export const SigportViewScreen = component$<SigportViewScreenProps>((props) => (
-  <div class="mt-1">
+  <div class={cx('mt-1', props.class)}>
     <h3 class="mt-5 text-[15px] font-semibold text-foreground">
       {props.view.title}
     </h3>
@@ -58,6 +65,9 @@ export const SigportViewScreen = component$<SigportViewScreenProps>((props) => (
       <p class="mt-3 text-xs text-muted-foreground">{props.view.note}</p>
     )}
 
-    <SigportButton label="Back" onClick$={props.onBack$} />
+    <SigportButton
+      label={props.labels?.back ?? VIEW_LABELS.back}
+      onClick$={props.onBack$}
+    />
   </div>
 ));

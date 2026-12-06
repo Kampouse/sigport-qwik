@@ -3,12 +3,24 @@ import { session } from '../session';
 import { useSigport } from '../use-sigport';
 import { SigportRow } from './sigport-row';
 import { SigportScreens } from './sigport-screens';
+import { cx } from '../cx';
+
+/** The full list's copy. */
+export const SIGNIN_LABELS = {
+  loading: 'Looking for ways to sign in…',
+  otherWays: 'Other ways',
+  catalog: 'Primal, Clave, Amber…',
+} as const;
 
 export interface SigportSignInProps {
   /** Heading above the list. */
   title?: string;
   /** The signed-in account's public key (hex) — plain JSON, never the account. */
   onAccount$?: PropFunction<(pubkey: string) => void>;
+  /** Copy overrides, keyed as `SIGNIN_LABELS`. */
+  labels?: Partial<Record<keyof typeof SIGNIN_LABELS, string>>;
+  /** Merged into the list. */
+  class?: string;
 }
 
 /** A faint text link, and the details summary that hides its marker. */
@@ -39,11 +51,11 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
       <>
         {view.value.status !== 'ready' && (
           <p class="mt-3 text-xs text-muted-foreground">
-            Looking for ways to sign in…
+            {props.labels?.loading ?? SIGNIN_LABELS.loading}
           </p>
         )}
 
-        <ul class="m-0 grid list-none gap-2 p-0">
+        <ul class={cx('m-0 grid list-none gap-2 p-0', props.class)}>
           {rows.value.shown.map((row) => (
             <SigportRow
               key={row.id}
@@ -57,7 +69,8 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
         {rows.value.others.length > 0 && (
           <details class="mt-3">
             <summary class={SUMMARY}>
-              Other ways ({rows.value.others.length})
+              {props.labels?.otherWays ?? SIGNIN_LABELS.otherWays} (
+              {rows.value.others.length})
             </summary>
             <ul class="mt-2 grid list-none gap-2 p-0">
               {rows.value.others.map((row) => (
@@ -77,7 +90,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
           class={LINK}
           onClick$={() => session().openCatalog('remote')}
         >
-          Primal, Clave, Amber…
+          {props.labels?.catalog ?? SIGNIN_LABELS.catalog}
         </button>
 
         {view.value.activePubkey && (
