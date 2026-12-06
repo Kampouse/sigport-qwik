@@ -1,18 +1,22 @@
-# `@kampouse/sigport-qwik`
+# `@jemartel01/sigport-qwik`
 
 Nostr sign-in for Qwik, on the raw [`@sigport/core`](https://www.npmjs.com/package/@sigport/core)
 API — one card, four ways in, and a QR code a signer app scans. No web
 components, no React binding, no second session to keep in sync.
 
 ```bash
-npm install @kampouse/sigport-qwik @sigport/core qrcode
+npm install -D @jemartel01/sigport-qwik
+npm install @sigport/core qrcode
 ```
+
+`-D` because the Qwik starter refuses any _dependency_ whose name contains
+"qwik" (`errorOnDuplicatesPkgDeps`); it is bundled at build time either way.
 
 ## The whole thing
 
 ```tsx
 import { $, component$, useSignal } from '@builder.io/qwik';
-import { SigportLogin, session, useSigport } from '@kampouse/sigport-qwik';
+import { SigportLogin, session, useSigport } from '@jemartel01/sigport-qwik';
 
 export default component$(() => {
   const { view } = useSigport();
@@ -88,7 +92,7 @@ Tailwind does not scan `node_modules`, so point it at this package's source or
 the utilities are never generated:
 
 ```css
-@source "../node_modules/@kampouse/sigport-qwik/src";
+@source "../node_modules/@jemartel01/sigport-qwik/src";
 ```
 
 ## Custom UI
@@ -134,5 +138,7 @@ so everything stays resumable. That is also why it must appear as a Qwik root
 
 ```bash
 npm pack --dry-run    # what goes in the tarball
-npm publish --access public
+npm publish
 ```
+
+Live on npm as `@jemartel01/sigport-qwik@0.1.0`.

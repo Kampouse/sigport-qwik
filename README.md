@@ -33,7 +33,7 @@ npm run check        # prettier + eslint + tsc — run before pushing
 | `npm run cf:login`          | one-time `wrangler login` on this machine                                                                   |
 | `npm run cf:create`         | one-time `wrangler pages project create`                                                                    |
 | `npm run clean`             | remove `dist/`, `server/`, `tmp/`, `.wrangler/`                                                             |
-| `npm run pack:lib`          | tarball of `@kampouse/sigport-qwik` (`-- --dry-run` to list it)                                             |
+| `npm run pack:lib`          | tarball of `@jemartel01/sigport-qwik` (`-- --dry-run` to list it)                                           |
 
 `npm run build` is `build.client && build.server` on purpose: the Qwik CLI's own
 `qwik build` runs the type build through a shell that fails here, so the two
@@ -41,7 +41,7 @@ Vite passes are spelled out.
 
 ## Layout
 
-The sign-in kit is the **`@kampouse/sigport-qwik`** package in `packages/sigport-qwik`;
+The sign-in kit is the **`@jemartel01/sigport-qwik`** package in `packages/sigport-qwik`;
 this app is its demo, on Cloudflare Pages.
 
 ```
@@ -51,7 +51,7 @@ src/routes/index.tsx      /      AccountGate: four rows + "Scan a QR code"
 src/routes/all/index.tsx  /all   SigportSignIn: every row, "Other ways" included
 ```
 
-`npm install` links the workspace, so an edit in `packages/sigport-qwik/src`
+`npm install -D` links the workspace, so an edit in `packages/sigport-qwik/src`
 shows up in `npm run dev` with no build step: the package ships its TypeScript
 source and this app's Qwik optimizer transforms it, which keeps its `$` and its
 components resumable. `src/global.css` names the package in `@source` because

@@ -1,6 +1,6 @@
 import { component$ } from '@builder.io/qwik';
 import type { DocumentHead } from '@builder.io/qwik-city';
-import { SigportSignIn } from '@kampouse/sigport-qwik';
+import { SigportSignIn } from '@jemartel01/sigport-qwik';
 import { ThemeToggle } from '~/components/theme-toggle';
 
 /**

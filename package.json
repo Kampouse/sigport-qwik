@@ -16,7 +16,7 @@
     "build.client": "vite build",
     "build.server": "vite build -c adapters/static/vite.config.ts",
     "preview": "npm run build && wrangler pages dev dist --port 4173",
-    "typecheck": "tsc --incremental --noEmit && npm run typecheck -w @kampouse/sigport-qwik",
+    "typecheck": "tsc --incremental --noEmit && npm run typecheck -w @jemartel01/sigport-qwik",
     "lint": "eslint \"src/**/*.ts*\" \"packages/*/src/**/*.ts*\"",
     "lint:fix": "eslint \"src/**/*.ts*\" \"packages/*/src/**/*.ts*\" --fix",
     "fmt": "prettier --write .",
@@ -27,11 +27,11 @@
     "cf:login": "wrangler login",
     "cf:create": "wrangler pages project create sigport-qwik --production-branch main",
     "clean": "rm -rf dist server tmp .wrangler",
-    "pack:lib": "npm pack -w @kampouse/sigport-qwik"
+    "pack:lib": "npm pack -w @jemartel01/sigport-qwik"
   },
   "devDependencies": {
     "@builder.io/qwik": "^1.20.4",
-    "@kampouse/sigport-qwik": "*",
+    "@jemartel01/sigport-qwik": "*",
     "@builder.io/qwik-city": "^1.20.4",
     "@eslint/js": "^9",
     "@tailwindcss/vite": "^4.1.14",

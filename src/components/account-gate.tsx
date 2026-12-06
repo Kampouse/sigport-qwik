@@ -1,5 +1,5 @@
 import { $, component$, type PropFunction } from '@builder.io/qwik';
-import { SigportLogin, session } from '@kampouse/sigport-qwik';
+import { SigportLogin, session } from '@jemartel01/sigport-qwik';
 
 export interface AccountGateProps {
   /** Empty until someone signs in. */

@@ -1,5 +1,5 @@
 /**
- * `@kampouse/sigport-qwik` — Nostr sign-in for Qwik, on the raw `@sigport/core` API.
+ * `@jemartel01/sigport-qwik` — Nostr sign-in for Qwik, on the raw `@sigport/core` API.
  *
  * One component does the whole thing:
  *
