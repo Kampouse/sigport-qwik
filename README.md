@@ -33,7 +33,7 @@ npm run check        # prettier + eslint + tsc — run before pushing
 | `npm run cf:login`          | one-time `wrangler login` on this machine                                                                   |
 | `npm run cf:create`         | one-time `wrangler pages project create`                                                                    |
 | `npm run clean`             | remove `dist/`, `server/`, `tmp/`, `.wrangler/`                                                             |
-| `npm run pack:lib`          | tarball of `@sigport/qwik` (`-- --dry-run` to list it)                                                      |
+| `npm run pack:lib`          | tarball of `@kampouse/sigport-qwik` (`-- --dry-run` to list it)                                             |
 
 `npm run build` is `build.client && build.server` on purpose: the Qwik CLI's own
 `qwik build` runs the type build through a shell that fails here, so the two
@@ -41,7 +41,7 @@ Vite passes are spelled out.
 
 ## Layout
 
-The sign-in kit is the **`@sigport/qwik`** package in `packages/sigport-qwik`;
+The sign-in kit is the **`@kampouse/sigport-qwik`** package in `packages/sigport-qwik`;
 this app is its demo, on Cloudflare Pages.
 
 ```

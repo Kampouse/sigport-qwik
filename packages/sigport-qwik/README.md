@@ -1,18 +1,18 @@
-# `@sigport/qwik`
+# `@kampouse/sigport-qwik`
 
 Nostr sign-in for Qwik, on the raw [`@sigport/core`](https://www.npmjs.com/package/@sigport/core)
 API — one card, four ways in, and a QR code a signer app scans. No web
 components, no React binding, no second session to keep in sync.
 
 ```bash
-npm install @sigport/qwik @sigport/core qrcode
+npm install @kampouse/sigport-qwik @sigport/core qrcode
 ```
 
 ## The whole thing
 
 ```tsx
 import { $, component$, useSignal } from '@builder.io/qwik';
-import { SigportLogin, session, useSigport } from '@sigport/qwik';
+import { SigportLogin, session, useSigport } from '@kampouse/sigport-qwik';
 
 export default component$(() => {
   const { view } = useSigport();
@@ -88,7 +88,7 @@ Tailwind does not scan `node_modules`, so point it at this package's source or
 the utilities are never generated:
 
 ```css
-@source "../node_modules/@sigport/qwik/src";
+@source "../node_modules/@kampouse/sigport-qwik/src";
 ```
 
 ## Custom UI

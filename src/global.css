@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
-/* The card lives in `@sigport/qwik`; Tailwind skips `node_modules`, so its
+/* The card lives in `@kampouse/sigport-qwik`; Tailwind skips `node_modules`, so its
    utilities are generated only because of this line. */
-@source "../node_modules/@sigport/qwik/src";
+@source "../node_modules/@kampouse/sigport-qwik/src";
 
 /* Better Hub's theme, ported as tokens. Dark is a CLASS, not a media query:
    `@custom-variant dark` is what makes `dark:` follow `html.dark`, so a toggle

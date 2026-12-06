@@ -1,5 +1,5 @@
 {
-  "name": "@sigport/qwik",
+  "name": "@kampouse/sigport-qwik",
   "version": "0.1.0",
   "description": "Nostr sign-in for Qwik — a card, a QR pairing and a hook, on @sigport/core",
   "license": "MIT",
@@ -15,9 +15,20 @@
       "import": "./src/index.ts"
     }
   },
-  "files": ["src", "README.md", "LICENSE"],
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
-  "keywords": ["qwik", "nostr", "sign-in", "nip-46", "passkey", "qr"],
+  "keywords": [
+    "qwik",
+    "nostr",
+    "sign-in",
+    "nip-46",
+    "passkey",
+    "qr"
+  ],
   "homepage": "https://sigport-qwik.pages.dev",
   "repository": {
     "type": "git",

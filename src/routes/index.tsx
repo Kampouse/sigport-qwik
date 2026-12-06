@@ -2,7 +2,7 @@ import { component$ } from '@builder.io/qwik';
 import type { DocumentHead } from '@builder.io/qwik-city';
 import { AccountGate } from '~/components/account-gate';
 import { ThemeToggle } from '~/components/theme-toggle';
-import { useSigport } from '@sigport/qwik';
+import { useSigport } from '@kampouse/sigport-qwik';
 
 export default component$(() => {
   // Each component subscribes to the same module singleton itself: a callback
