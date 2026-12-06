@@ -49,9 +49,8 @@ so the inputs are deliberately uncontrolled. Forward `icons={ICONS.phone}` for t
 signer-app entry; `ICONS` also carries `passkey`, `key`, `wallet`, `eye`,
 `compass`, `plus`.
 
-The demo at `/` renders the provider kit inside `AccountGate`; open
-`https://sigport-qwik.pages.dev/all` in dev only, since SSG prerenders a single
-page.
+The demo at `/` renders the provider kit inside `AccountGate`; `SigportSignIn` is
+there for an "all the ways" page — same `src/routes`, so it deploys the same way.
 
 ## What the SDK gives you
 
