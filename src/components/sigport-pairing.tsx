@@ -6,8 +6,6 @@ import { SigportQr } from './sigport-qr';
 export interface SigportPairingProps {
   /** A pairing that EXISTS — never `null`. The parent guards on a prop. */
   pairing: SigportPairing;
-  /** A phone cannot scan its own screen. */
-  touch: boolean;
   onBack$: PropFunction<() => void>;
   onRetry$: PropFunction<() => void>;
   onCatalog$: PropFunction<() => void>;
@@ -35,15 +33,16 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
     <div class="mt-1">
       {pair.uri ? (
         <>
-          {!props.touch && (
-            <>
-              <SigportQr
-                value={pair.uri}
-                class="mx-auto mb-4 block rounded-lg border border-neutral-200 bg-white p-2 dark:border-neutral-800"
-              />
-              <p class={NOTE}>Scan with Primal, Clave, Amber or Nsec.app</p>
-            </>
-          )}
+          {/* `pointer-coarse:` is the media query itself — a phone cannot
+              scan its own screen, so it gets the deep link only. No signal,
+              no `useVisibleTask$`, no matchMedia listener to get wrong. */}
+          <SigportQr
+            value={pair.uri}
+            class="pointer-coarse:hidden mx-auto mb-4 block rounded-lg border border-neutral-200 bg-white p-2 dark:border-neutral-800"
+          />
+          <p class={NOTE + ' pointer-coarse:hidden'}>
+            Scan with Primal, Clave, Amber or Nsec.app
+          </p>
 
           {/* A real anchor, not `location.href =`: iOS only opens an
               installed app from a direct tap on a custom-scheme link. */}
@@ -54,10 +53,11 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
             Open the signer app
           </a>
 
-          <p class={NOTE}>
-            {props.touch
-              ? 'Approve there — the key never leaves the app'
-              : 'or copy the code into the app'}
+          <p class={NOTE + ' pointer-fine:hidden'}>
+            Approve there — the key never leaves the app
+          </p>
+          <p class={NOTE + ' pointer-coarse:hidden'}>
+            or copy the code into the app
           </p>
           <a
             class="mt-2.5 block break-all rounded-lg border border-neutral-200 px-3 py-2.5 font-mono text-[11px] leading-snug text-neutral-500 no-underline hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-400"

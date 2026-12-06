@@ -1,11 +1,4 @@
-import {
-  $,
-  component$,
-  useComputed$,
-  useSignal,
-  useVisibleTask$,
-  type PropFunction,
-} from '@builder.io/qwik';
+import { $, component$, useSignal, type PropFunction } from '@builder.io/qwik';
 import { sigport } from '~/lib/sigport';
 import { useSigport } from '~/lib/use-sigport';
 import { SigportButton } from './sigport-button';
@@ -98,31 +91,13 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
 
   const openCatalog = $(() => sigport.openCatalog('remote'));
 
-  // A phone cannot scan its own screen: it needs the deep link, not a QR.
-  const touch = useSignal(false);
-
-  useVisibleTask$(
-    ({ cleanup }) => {
-      const query = window.matchMedia('(pointer: coarse)');
-      touch.value = query.matches;
-      const onChange = () => {
-        touch.value = query.matches;
-      };
-      query.addEventListener('change', onChange);
-      cleanup(() => query.removeEventListener('change', onChange));
-    },
-    { strategy: 'document-ready' },
-  );
-
-  const pairing = useComputed$(() => view.value.pairing);
-
   // Read every field of the store ONCE, into a local, before any JSX exists.
   // A nullable read inside a JSX branch is evaluated after the guard passed:
   // approving on the phone set `pairing` to null between the two reads, and the
   // page died in `pairing.value.uri` — `QWIK ERROR can't access property
   // "uri", t.value is null`. Children are lazy thunks, the guard is not.
   const state = view.value;
-  const code = pairing.value;
+  const code = state.pairing;
   const viewScreen = screenView.value;
   const apps = catalog.value;
 
@@ -177,7 +152,6 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       {code && (
         <SigportPairingPanel
           pairing={code}
-          touch={touch.value}
           onBack$={back}
           onRetry$={retryPair}
           onCatalog$={openCatalog}
