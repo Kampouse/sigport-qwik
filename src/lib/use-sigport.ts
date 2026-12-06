@@ -230,10 +230,6 @@ export const useSigport = () => {
   // again with `l.pairing is null` when the phone approved. A computed read
   // (`pairingUri.value`) can never hand out null, so inlining is harmless.
   const pairingUri = useComputed$(() => view.value.pairing?.uri ?? '');
-  const pairingWaiting = useComputed$(() => {
-    const pairing = view.value.pairing;
-    return pairing !== null && !pairing.uri;
-  });
   const hasPairing = useComputed$(() => view.value.pairing !== null);
   const screen = useComputed$(() => screenView.value ?? NO_SCREEN);
   const hasScreen = useComputed$(() => screenView.value !== null);
@@ -244,7 +240,6 @@ export const useSigport = () => {
     catalog,
     screenView,
     pairingUri,
-    pairingWaiting,
     hasPairing,
     screen,
     hasScreen,

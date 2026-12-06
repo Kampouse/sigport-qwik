@@ -31,9 +31,16 @@ const qrGeometry = (value: string) => {
  * adapter object ever reaches the component.
  */
 export const SigportQr = component$<SigportQrProps>((props) => {
-  const geometry = useComputed$(() => qrGeometry(props.value));
+  // `qrcode` throws `No input text` on '', and this value IS '' for a moment:
+  // the phone approving clears the pairing, so the panel re-renders holding no
+  // code. An empty value draws nothing instead of throwing.
+  const geometry = useComputed$(() =>
+    props.value ? qrGeometry(props.value) : null,
+  );
   const side = props.size ?? 208;
-  const box = geometry.value.count + 2;
+  const drawn = geometry.value;
+  if (!drawn) return null;
+  const box = drawn.count + 2;
 
   return (
     <svg
@@ -46,7 +53,7 @@ export const SigportQr = component$<SigportQrProps>((props) => {
       shape-rendering="crispEdges"
     >
       <rect x={-1} y={-1} width={box} height={box} fill="#fff" />
-      <path d={geometry.value.d} fill="#000" />
+      <path d={drawn.d} fill="#000" />
     </svg>
   );
 });

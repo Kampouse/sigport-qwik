@@ -5,8 +5,6 @@ import { SigportQr } from './sigport-qr';
 export interface SigportPairingProps {
   /** The `nostrconnect://` code; `''` while the relays are still checked. */
   uri: string;
-  /** True while no relay has answered yet. */
-  waiting: boolean;
   onBack$: PropFunction<() => void>;
   onRetry$: PropFunction<() => void>;
   onCatalog$: PropFunction<() => void>;
@@ -18,27 +16,24 @@ const LINK =
 const NOTE = 'mt-3 text-xs text-neutral-500 dark:text-neutral-400';
 
 /**
- * A pairing in progress — plain strings and booleans, nothing dereferenceable.
+ * A pairing in progress — one plain string, nothing dereferenceable.
  *
  * The store's `pairing` is null while relays are checked and null again once
- * the phone approves, and Qwik re-evaluates a JSX attribute in a LATER pass
- * than the render that built it (`i(l => l.pairing.uri, [e])` in the compiled
- * bundle). Each null read here has already killed a page:
- * `can't access property "uri", t.value is null`, then `l.pairing is null`.
- * A `string` prop cannot be null, so nothing here can throw.
+ * the phone approves, and Qwik re-evaluates JSX in a LATER pass than the render
+ * that built it (`i(l => l.pairing.uri, [e])` in the compiled bundle). Each
+ * nullable read here has already killed a page: `can't access property "uri",
+ * t.value is null`, then `l.pairing is null`, then — with the string in place —
+ * `No input text`, because the QR was rebuilt from `''`.
+ *
+ * So: the code is a `string` that is `''` when there is none, an empty code
+ * draws the waiting branch, and `SigportQr` draws nothing for `''`.
  */
 export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
   const uri = props.uri;
-  const waiting = props.waiting;
 
   return (
     <div class="mt-1">
-      {waiting ? (
-        <>
-          <p class={NOTE}>Connecting to a relay…</p>
-          <SigportButton label="Try again" onClick$={props.onRetry$} />
-        </>
-      ) : (
+      {uri ? (
         <>
           {/* `pointer-coarse:` is the media query: a phone cannot scan its
               own screen, so it gets the deep link only. No signal, no
@@ -76,6 +71,11 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
           <button type="button" class={LINK} onClick$={props.onCatalog$}>
             Which apps can scan this?
           </button>
+        </>
+      ) : (
+        <>
+          <p class={NOTE}>Connecting to a relay…</p>
+          <SigportButton label="Try again" onClick$={props.onRetry$} />
         </>
       )}
       <SigportButton label="Back" onClick$={props.onBack$} />

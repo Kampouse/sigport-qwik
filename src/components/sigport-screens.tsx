@@ -25,7 +25,7 @@ const LINK =
  * that have to be drawn and run through `sigport.run`.
  */
 export const SigportScreens = component$<SigportScreensProps>((props) => {
-  const { view, catalog, pairingUri, pairingWaiting, hasPairing, screen, hasScreen } =
+  const { view, catalog, pairingUri, hasPairing, screen, hasScreen } =
     useSigport();
   const failure = useSignal('');
 
@@ -160,7 +160,6 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
         <SigportPairingPanel
           key="pairing"
           uri={pairingUri.value}
-          waiting={pairingWaiting.value}
           onBack$={back}
           onRetry$={retryPair}
           onCatalog$={openCatalog}
