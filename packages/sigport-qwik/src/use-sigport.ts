@@ -1,4 +1,9 @@
-import { useComputed$, useSignal, useVisibleTask$ } from '@builder.io/qwik';
+import {
+  useContext,
+  useComputed$,
+  useSignal,
+  useVisibleTask$,
+} from '@builder.io/qwik';
 import {
   describeCatalog,
   describeRows,
@@ -7,8 +12,12 @@ import {
   type Row,
   type Screen,
   type SigportState,
+  type View,
 } from '@sigport/core';
-import { session } from './session';
+import { DEFAULT_SCOPE, session } from './session';
+
+/** The slice of a session these helpers read. */
+type SigportLike = ReturnType<typeof session>;
 
 /** The pairing code a signer app (Primal, Clave, Amber…) scans. */
 export interface SigportPairing {
@@ -94,7 +103,7 @@ const NO_SCREEN: SigportScreenView = {
 };
 
 /** Module scope: a QRL may statically import this, but never capture a closure. */
-const viewOf = (state: SigportState): SigportView => ({
+const viewOf = (store: SigportLike, state: SigportState): SigportView => ({
   status: state.status,
   busy: state.busy,
   error: state.error,
@@ -112,13 +121,16 @@ const viewOf = (state: SigportState): SigportView => ({
     : null,
   // `state.accounts` is what is REMEMBERED; a guest/throwaway sign-in only
   // shows up on applesauce's account manager.
-  activePubkey: session().manager.active?.pubkey ?? null,
+  activePubkey: store.manager.active?.pubkey ?? null,
   accountPubkeys: state.accounts.map((account) => account.pubkey),
 });
 
-const screenViewOf = (state: SigportState): SigportScreenView | null => {
+const screenViewOf = (
+  store: SigportLike,
+  state: SigportState,
+): SigportScreenView | null => {
   if (state.screen.name !== 'view') return null;
-  const view = session().viewOf(state.screen.adapter);
+  const view: View | undefined = store.viewOf(state.screen.adapter);
   if (!view) return null;
   return {
     title: view.title,
@@ -141,9 +153,9 @@ const screenViewOf = (state: SigportState): SigportScreenView | null => {
   };
 };
 
-const catalogOf = (state: SigportState): SigportCatalog =>
+const catalogOf = (store: SigportLike, state: SigportState): SigportCatalog =>
   state.screen.name === 'catalog'
-    ? describeCatalog(session(), state.screen.adapter, state, { limit: 8 })
+    ? describeCatalog(store, state.screen.adapter, state, { limit: 8 })
     : NO_CATALOG;
 
 /**
@@ -156,17 +168,22 @@ const catalogOf = (state: SigportState): SigportCatalog =>
  */
 export const waitForPairingUri = async (
   timeoutMs = 15000,
+  scope = DEFAULT_SCOPE,
 ): Promise<string | null> => {
   const started = Date.now();
   for (;;) {
-    const uri = session().getState().pairing?.uri ?? null;
+    const uri = session(scope).getState().pairing?.uri ?? null;
     if (uri) return uri;
     if (Date.now() - started >= timeoutMs) return null;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 };
 
-export const useSigport = () => {
+export const useSigport = (scope: string = DEFAULT_SCOPE) => {
+  // The scope is a plain string, so it survives serialization. The instance
+  // must NEVER be captured by this hook's QRLs: a handler that closed over
+  // `store` failed the SSG with `Code(3) [Function: detect]` (the serializer
+  // walking a live `Sigport`), so every task body calls `session(scope)`.
   const view = useSignal<SigportView>(EMPTY);
   const rows = useSignal<{ shown: readonly Row[]; others: readonly Row[] }>({
     shown: [],
@@ -186,19 +203,20 @@ export const useSigport = () => {
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(
     async ({ cleanup }) => {
+      const store = session(scope);
       try {
-        view.value = viewOf(session().getState());
-        rows.value = describeRows(session(), session().getState());
-        catalog.value = catalogOf(session().getState());
-        screenView.value = screenViewOf(session().getState());
+        view.value = viewOf(store, store.getState());
+        rows.value = describeRows(store, store.getState());
+        catalog.value = catalogOf(store, store.getState());
+        screenView.value = screenViewOf(store, store.getState());
 
         // Detection reads the page, so it only runs here — never in a loader.
-        await session().detect();
+        await store.detect();
 
-        view.value = viewOf(session().getState());
-        rows.value = describeRows(session(), session().getState());
-        catalog.value = catalogOf(session().getState());
-        screenView.value = screenViewOf(session().getState());
+        view.value = viewOf(store, store.getState());
+        rows.value = describeRows(store, store.getState());
+        catalog.value = catalogOf(store, store.getState());
+        screenView.value = screenViewOf(store, store.getState());
       } catch (error) {
         view.value = {
           ...EMPTY,
@@ -208,21 +226,21 @@ export const useSigport = () => {
       }
 
       const refresh = () => {
-        const state = session().getState();
-        view.value = viewOf(state);
-        rows.value = describeRows(session(), state);
-        catalog.value = catalogOf(state);
-        screenView.value = screenViewOf(state);
+        const state = store.getState();
+        view.value = viewOf(store, state);
+        rows.value = describeRows(store, state);
+        catalog.value = catalogOf(store, state);
+        screenView.value = screenViewOf(store, state);
       };
 
       // `subscribe` returns its unsubscribe — exactly the task's cleanup. The write
       // is SYNCHRONOUS: a deferred one (setTimeout) updated these signals and
       // never re-rendered the component that owns them (measured: `[sub] write
       // list` logged, no `[render]` followed and the panel stayed on screen).
-      const stopState = session().subscribe(refresh);
+      const stopState = store.subscribe(refresh);
 
       // A sign-in that finishes later (bunker, wallet) changes the manager first.
-      const stopActive = session().manager?.active$?.subscribe(refresh);
+      const stopActive = store.manager?.active$?.subscribe(refresh);
 
       cleanup(() => {
         stopState();

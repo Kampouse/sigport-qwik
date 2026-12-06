@@ -1,5 +1,6 @@
 import { component$, type PropFunction } from '@builder.io/qwik';
 import { setAppName } from './session';
+import { DEFAULT_SCOPE } from './session';
 import { SigportProviders } from './components/sigport-providers';
 
 export interface SigportLoginProps {
@@ -15,6 +16,8 @@ export interface SigportLoginProps {
   class?: string;
   /** Copy overrides — see `OPTION_LABELS`, `PAIRING_LABELS`, `SCREEN_LABELS`. */
   labels?: Partial<Record<string, string>>;
+  /** Which session this card signs into; `default` when omitted. */
+  scope?: string;
   /** Called with the public key of the account that signed in. */
   onAccount$?: PropFunction<(pubkey: string) => void>;
 }
@@ -31,7 +34,7 @@ export interface SigportLoginProps {
  * because only it knows what to do with the key.
  */
 export const SigportLogin = component$<SigportLoginProps>((props) => {
-  setAppName(props.appName ?? 'Nostr');
+  setAppName(props.appName ?? 'Nostr', props.scope ?? DEFAULT_SCOPE);
 
   return (
     <SigportProviders
@@ -40,6 +43,7 @@ export const SigportLogin = component$<SigportLoginProps>((props) => {
       relays={props.relays}
       class={props.class}
       labels={props.labels}
+      scope={props.scope ?? DEFAULT_SCOPE}
       onAccount$={props.onAccount$}
     />
   );

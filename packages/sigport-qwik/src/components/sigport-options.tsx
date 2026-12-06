@@ -6,13 +6,15 @@ import {
   type PropFunction,
 } from '@builder.io/qwik';
 import { ICONS, type Row } from '@sigport/core';
-import { session } from '../session';
+import { DEFAULT_SCOPE, session } from '../session';
 import { useSigport } from '../use-sigport';
 import { PAIRING_RELAYS } from '../relays';
 import { SigportButton } from './sigport-button';
 import { SigportError } from './sigport-error';
 
 export interface SigportOptionsProps {
+  /** Which session these rows sign into; `default` when omitted. */
+  scope?: string;
   /** Row ids to offer, in this order. */
   ids?: readonly string[];
   onAccount$?: PropFunction<(pubkey: string) => void>;
@@ -52,7 +54,8 @@ export const OPTION_LABELS: Readonly<Record<string, string>> = {
  * on screen.
  */
 export const SigportOptions = component$<SigportOptionsProps>((props) => {
-  const { view, rows } = useSigport();
+  const scope = props.scope ?? DEFAULT_SCOPE;
+  const { view, rows } = useSigport(scope);
   const failure = useSignal('');
 
   const offered = useComputed$(() => {
@@ -65,12 +68,12 @@ export const SigportOptions = component$<SigportOptionsProps>((props) => {
   const choose = $(async (id: string) => {
     failure.value = '';
     try {
-      await session().choose(id);
+      await session(scope).choose(id);
       // `setPairingRelays` needs the view screen open, and only then does it
       // store the relays and make a code — it is a no-op on the list screen.
       if (id === 'remote')
-        await session().setPairingRelays(props.relays ?? PAIRING_RELAYS);
-      const pubkey = session().manager.active?.pubkey ?? '';
+        await session(scope).setPairingRelays(props.relays ?? PAIRING_RELAYS);
+      const pubkey = session(scope).manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
     } catch (error) {
       failure.value = `sign-in failed: ${(error as Error)?.message ?? String(error)}`;

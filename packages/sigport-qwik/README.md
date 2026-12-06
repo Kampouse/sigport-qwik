@@ -109,9 +109,28 @@ Two kinds of export, two levels of coupling:
   `SigportPairingPanel`, `SigportProviders`, `SigportSignIn`, `SigportLogin`
   all read the same module-level session, which the first one to render creates.
   So `SigportOptions` on its own is a working sign-in kit (verified: guest
-  sign-in from a page with no card), and a mix of them shares one account — but
-  two independent sign-ins on one page are not possible, and `appName` is set by
-  the first render.
+  sign-in from a page with no card), and a mix of them shares one account unless
+  they name different scopes (next section).
+
+## Two sign-ins on one page
+
+Every store-bound component takes `scope`, a plain string that names its session —
+`default` when omitted. Two cards with different scopes hold two accounts and
+never see each other's state (verified: signing into one leaves the other on its
+list, and the two keys differ):
+
+```tsx
+<SigportLogin scope="work" appName="Work" />
+<SigportLogin scope="play" appName="Play" />
+```
+
+`scope` reaches the components that render inside the card too, so nothing is
+threaded by hand. Outside the card, `useSigport(scope)` reads that scope and
+`session(scope)` reaches its session; `setAppName(name, scope)` names a scope
+before its first render. A scope lives in module memory for the life of the page —
+remembered accounts belong to `@sigport/core`, not to the scope — and the scope
+is a string prop precisely because a session (a class instance) cannot survive
+Qwik's serialization.
 
 ## Making it yours
 

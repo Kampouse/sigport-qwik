@@ -1,42 +1,60 @@
 import { createSigport, type Sigport } from '@sigport/core';
 import { all } from '@sigport/core/all';
 
+/** The scope an unwrapped component reads: the page's one sign-in. */
+export const DEFAULT_SCOPE = 'default';
+
 /**
- * The one session, created on first use.
+ * Sessions by scope, created on first use.
  *
- * It cannot live in a prop or a Qwik context: it holds applesauce's account
- * manager and every adapter, and Qwik drops class instances from serialized
- * state silently — the page renders and every click dies. A module-scope
- * singleton is safe because Qwik re-evaluates the module after resumability and
- * this is the same object either way.
+ * A session cannot live in a prop or a Qwik context: it holds applesauce's
+ * account manager and every adapter, and Qwik drops class instances from
+ * serialized state silently — the page renders and every click dies. Module scope
+ * is safe because Qwik re-evaluates the module after resumability and this is
+ * the same object either way.
+ *
+ * A Map, not one `let`: a card with `scope="second"` must not sign into the
+ * first card's account. The scope is a plain string prop, so it survives
+ * serialization; the instance never crosses.
  */
-let instance: Sigport | null = null;
+const instances = new Map<string, Sigport>();
 
-/** How the app introduces itself in a signer app's prompt. First render wins. */
-let appName = 'Nostr';
+/** How each scope introduces itself in a signer app's prompt. */
+const appNames = new Map<string, string>();
 
 /**
- * Names the session for the signer prompt. Call it before the first
+ * Names a scope for the signer prompt. Call it before that scope's first
  * `session()` — the name is fixed when the session is created.
  */
-export const setAppName = (name: string): void => {
-  appName = name;
+export const setAppName = (name: string, scope = DEFAULT_SCOPE): void => {
+  appNames.set(scope, name);
 };
 
-/** The session, created with the app name the first component asked for. */
-export const session = (): Sigport => {
+/** The session for a scope, created with the app name it was given. */
+export const session = (scope = DEFAULT_SCOPE): Sigport => {
+  let instance = instances.get(scope);
   if (!instance) {
-    instance = createSigport({ adapters: all(), app: { name: appName } });
-    // A console handle, not app state: the UI reads `useSigport()`. Without it
-    // a QR or relay problem can only be diagnosed by reading the DOM.
-    if (typeof window !== 'undefined') window.__sig = instance;
+    instance = createSigport({
+      adapters: all(),
+      app: { name: appNames.get(scope) ?? 'Nostr' },
+    });
+    instances.set(scope, instance);
+    // Console handles, not app state: the UI reads `useSigport()`. Without
+    // them a QR or relay problem can only be diagnosed by reading the DOM.
+    if (typeof window !== 'undefined') {
+      window.__sigScopes ??= {};
+      window.__sigScopes[scope] = instance;
+      if (scope === DEFAULT_SCOPE) window.__sig = instance;
+    }
   }
   return instance;
 };
 
 declare global {
   interface Window {
-    /** `__sig` in the console: the live session, for debugging only. */
+    /** `__sig` in the console: the default scope's live session. */
     __sig?: Sigport;
+    /** `__sigScopes` in the console: every scope's session, by id. */
+    __sigScopes?: Record<string, Sigport>;
   }
 }

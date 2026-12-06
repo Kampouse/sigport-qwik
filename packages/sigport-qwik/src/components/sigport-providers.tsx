@@ -1,5 +1,6 @@
 import { component$, useComputed$, type PropFunction } from '@builder.io/qwik';
 import { useSigport } from '../use-sigport';
+import { DEFAULT_SCOPE } from '../session';
 import { SigportOptions } from './sigport-options';
 import { SigportScreens } from './sigport-screens';
 import { cx } from '../cx';
@@ -22,6 +23,8 @@ export interface SigportProvidersProps {
   labels?: Partial<Record<string, string>>;
   /** Merged into the card's `<section>`, after its defaults. */
   class?: string;
+  /** Which session this card signs into; `default` when omitted. */
+  scope?: string;
 }
 
 /**
@@ -35,7 +38,8 @@ export interface SigportProvidersProps {
  * The card is better-hub's: `bg-card`, a hairline `border-border`, 16px radius.
  */
 export const SigportProviders = component$<SigportProvidersProps>((props) => {
-  const { view, screenView } = useSigport();
+  const scope = props.scope ?? DEFAULT_SCOPE;
+  const { view, screenView } = useSigport(scope);
 
   const busy = useComputed$(
     () =>
@@ -66,6 +70,7 @@ export const SigportProviders = component$<SigportProvidersProps>((props) => {
             onAccount$={props.onAccount$}
             relays={props.relays}
             labels={props.labels}
+            scope={scope}
           />
         )}
         else$={() => (
@@ -74,6 +79,7 @@ export const SigportProviders = component$<SigportProvidersProps>((props) => {
             onAccount$={props.onAccount$}
             relays={props.relays}
             labels={props.labels}
+            scope={scope}
           />
         )}
       />

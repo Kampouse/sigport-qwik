@@ -1,5 +1,5 @@
 import { $, component$, useSignal, type PropFunction } from '@builder.io/qwik';
-import { session } from '../session';
+import { DEFAULT_SCOPE, session } from '../session';
 import { useSigport } from '../use-sigport';
 import { SigportButton } from './sigport-button';
 import { SigportError } from './sigport-error';
@@ -16,6 +16,8 @@ export const SCREEN_LABELS = {
 } as const;
 
 export interface SigportScreensProps {
+  /** Which session these screens drive; `default` when omitted. */
+  scope?: string;
   /** Called with the public key after a screen signs someone in. */
   onAccount$?: PropFunction<(pubkey: string) => void>;
   /** Relays a retry goes through; `PAIRING_RELAYS` by default. */
@@ -36,18 +38,19 @@ const LINK =
  *
  * This is the part that makes passkey and "create a local identity" work —
  * `choose('passkey')` does not sign in, it opens a view with fields and buttons
- * that have to be drawn and run through `session().run`.
+ * that have to be drawn and run through `session(scope).run`.
  */
 export const SigportScreens = component$<SigportScreensProps>((props) => {
+  const scope = props.scope ?? DEFAULT_SCOPE;
   const { view, catalog, pairingUri, hasPairing, screen, hasScreen } =
-    useSigport();
+    useSigport(scope);
   const failure = useSignal('');
   const t = (key: string) =>
     props.labels?.[key] ?? SCREEN_LABELS[key as keyof typeof SCREEN_LABELS];
 
   const back = $(() => {
     failure.value = '';
-    session().back();
+    session(scope).back();
   });
 
   /** Run an adapter action with whatever is typed in its fields. */
@@ -61,8 +64,8 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       });
 
     try {
-      await session().run(actionId, values);
-      const pubkey = session().manager.active?.pubkey ?? '';
+      await session(scope).run(actionId, values);
+      const pubkey = session(scope).manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
     } catch (error) {
       failure.value = `${actionId} failed: ${(error as Error)?.message ?? String(error)}`;
@@ -72,7 +75,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   /** Unlock a remembered passkey or password account. */
   const unlock = $(async (pubkey: string) => {
     failure.value = '';
-    const account = session()
+    const account = session(scope)
       .getState()
       .accounts.find((candidate) => candidate.pubkey === pubkey);
     if (!account) {
@@ -80,7 +83,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       return;
     }
     try {
-      await session().resume(account);
+      await session(scope).resume(account);
     } catch (error) {
       failure.value = `unlock failed: ${(error as Error)?.message ?? String(error)}`;
     }
@@ -90,7 +93,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   const startPairing = $(async () => {
     failure.value = '';
     try {
-      await session().choose('remote');
+      await session(scope).choose('remote');
     } catch (error) {
       failure.value = `pairing failed: ${(error as Error)?.message ?? String(error)}`;
     }
@@ -100,13 +103,13 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   const retryPair = $(async () => {
     failure.value = '';
     try {
-      await session().setPairingRelays(props.relays ?? PAIRING_RELAYS);
+      await session(scope).setPairingRelays(props.relays ?? PAIRING_RELAYS);
     } catch (error) {
       failure.value = `pairing failed: ${(error as Error)?.message ?? String(error)}`;
     }
   });
 
-  const openCatalog = $(() => session().openCatalog('remote'));
+  const openCatalog = $(() => session(scope).openCatalog('remote'));
 
   // Only NON-NULLABLE computed reads reach the JSX. A local derived from the
   // store (`const code = state.pairing`) is turned back into a lazy getter over
@@ -194,7 +197,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
         <SigportError
           key="error"
           message={state.error}
-          onDismiss$={$(() => session().dismissError())}
+          onDismiss$={$(() => session(scope).dismissError())}
         />
       )}
     </div>

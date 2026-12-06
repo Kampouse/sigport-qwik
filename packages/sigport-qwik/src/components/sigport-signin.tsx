@@ -1,5 +1,5 @@
 import { $, component$, type PropFunction } from '@builder.io/qwik';
-import { session } from '../session';
+import { DEFAULT_SCOPE, session } from '../session';
 import { useSigport } from '../use-sigport';
 import { SigportRow } from './sigport-row';
 import { SigportScreens } from './sigport-screens';
@@ -13,6 +13,8 @@ export const SIGNIN_LABELS = {
 } as const;
 
 export interface SigportSignInProps {
+  /** Which session this list signs into; `default` when omitted. */
+  scope?: string;
   /** Heading above the list. */
   title?: string;
   /** The signed-in account's public key (hex) — plain JSON, never the account. */
@@ -37,15 +39,22 @@ const SUMMARY =
  */
 const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
   (props) => {
-    const { view, rows } = useSigport();
+    const scope = props.scope ?? DEFAULT_SCOPE;
+    const { view, rows } = useSigport(scope);
 
     const choose = $(async (id: string) => {
-      await session().choose(id);
-      const pubkey = session().manager.active?.pubkey ?? '';
+      await session(scope).choose(id);
+      const pubkey = session(scope).manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
     });
 
-    if (!props.visible) return <SigportScreens onAccount$={props.onAccount$} />;
+    if (!props.visible)
+      return (
+        <SigportScreens
+          onAccount$={props.onAccount$}
+          scope={props.scope ?? DEFAULT_SCOPE}
+        />
+      );
 
     return (
       <>
@@ -88,7 +97,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
         <button
           type="button"
           class={LINK}
-          onClick$={() => session().openCatalog('remote')}
+          onClick$={() => session(scope).openCatalog('remote')}
         >
           {props.labels?.catalog ?? SIGNIN_LABELS.catalog}
         </button>
@@ -97,7 +106,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
           <button
             type="button"
             class="mt-3 block cursor-pointer rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            onClick$={() => session().signOut()}
+            onClick$={() => session(scope).signOut()}
           >
             Sign out
           </button>
