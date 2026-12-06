@@ -3,6 +3,7 @@ import { sigport } from '~/lib/sigport';
 import { useSigport } from '~/lib/use-sigport';
 import { SigportButton } from './sigport-button';
 import { SigportViewScreen } from './sigport-view-screen';
+import { SigportQr } from './sigport-qr';
 
 export interface SigportScreensProps {
   /** Called with the public key after a screen signs someone in. */
@@ -62,6 +63,16 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
     }
   });
 
+  /** Catalog rows start a NIP-46 pairing; download rows go to the app's page. */
+  const pair = $(async () => {
+    failure.value = '';
+    try {
+      await sigport.choose('remote');
+    } catch (error) {
+      failure.value = `pairing failed: ${(error as Error)?.message ?? String(error)}`;
+    }
+  });
+
   const pairing = useComputed$(() => view.value.pairing);
 
   return (
@@ -73,14 +84,26 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       {view.value.screen === 'catalog' && (
         <div class="sigport-catalog">
           <p class="sigport-note">Signer apps — the key stays on your phone</p>
-          {catalog.value.shown.map((app) => (
-            <SigportButton
-              key={app.id}
-              label={app.link === 'download' ? `Get ${app.name}` : `Open ${app.name}`}
-              note={app.platforms}
-              onClick$={() => (window.location.href = app.href)}
-            />
-          ))}
+          {catalog.value.shown.map((app) =>
+            app.link === 'download' ? (
+              <a
+                key={app.id}
+                class="sigport-catalog-link"
+                href={app.href}
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                Get {app.name} <small>{app.platforms}</small>
+              </a>
+            ) : (
+              <SigportButton
+                key={app.id}
+                label={`Pair with ${app.name}`}
+                note={app.platforms}
+                onClick$={pair}
+              />
+            ),
+          )}
           <SigportButton label="Back" onClick$={back} />
         </div>
       )}
@@ -101,6 +124,8 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
         <div class="sigport-pairing">
           {pairing.value.uri ? (
             <>
+              <SigportQr value={pairing.value.uri} />
+              <p class="sigport-note">Scan with Primal, Clave, Amber or Nsec.app</p>
               <SigportButton
                 label="Open the signer app"
                 primary

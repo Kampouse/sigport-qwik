@@ -29,6 +29,7 @@ shell that fails in this environment, so `build` is explicit
 | `src/components/sigport-button.tsx` | one branded button — SDK icon, label, small print |
 | `src/components/sigport-view-screen.tsx` | one adapter screen: fields + action buttons |
 | `src/components/sigport-screens.tsx` | every non-list screen: view, catalog, unlock, pairing |
+| `src/components/sigport-qr.tsx` | pairing QR — one SVG path from `qrcode`'s `create()` matrix |
 
 ## Two kits, one set of screens
 
@@ -40,6 +41,13 @@ app catalog. Both hand off to the same `SigportScreens`, so a passkey view, a
 local identity, a pairing and an unlock behave identically in either one — and
 both are self-contained, so **render one kit per page**, never both, or the two
 copies of `SigportScreens` end up in the DOM side by side.
+
+A NIP-46 pairing is scanned, not pasted: `SigportQr` draws the
+`nostrconnect://` URI as one SVG path (37 modules, error correction M, 208px)
+with a white quiet zone, and the copyable code stays under it for a desktop
+tab. Catalog rows split by `link`: `open` rows start `choose('remote')` in
+place (`Pair with Nsec.app`), `download` rows are plain links to the store
+page (`Get Amber`, `Get Primal`) — a download page is not a sign-in.
 
 `SigportButton` is the primitive underneath: the icon comes from the SDK's own
 `ICONS`, the label is the sentence, the note is the small print, and the click
