@@ -150,6 +150,14 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
                 <code>{pairing.value.uri}</code>
               </a>
               <SigportRelays onUse$={useRelay} />
+
+              <button
+                type="button"
+                class="sigport-catalog-open"
+                onClick$={() => sigport.openCatalog('remote')}
+              >
+                Which apps can scan this?
+              </button>
             </>
           ) : (
             <>

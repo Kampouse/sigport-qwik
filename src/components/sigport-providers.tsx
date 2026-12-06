@@ -82,9 +82,9 @@ export const SigportProviders = component$<SigportProvidersProps>((props) => {
 
           <SigportButton
             icon={ICONS.phone}
-            label="Continue with a signer app"
-            note="Primal, Clave, Amber — scan a code"
-            onClick$={() => sigport.openCatalog('remote')}
+            label="Scan a QR code to log in"
+            note="Primal, Clave, Amber, Nsec.app"
+            onClick$={() => choose('remote')}
           />
         </>
       )}

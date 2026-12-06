@@ -35,7 +35,10 @@ shell that fails in this environment, so `build` is explicit
 
 `SigportProviders` is the Google-OAuth-shaped kit: a short stack of branded
 buttons (`Continue with a browser extension`, `Continue with a passkey`,
-`Create a new identity`, `Continue as a guest`, `Continue with a signer app`).
+`Create a new identity`, `Continue as a guest`) and one purpose-built
+`Scan a QR code to log in`, which goes straight to the pairing code — the
+signer-app catalog is no longer an intermediate click, it hangs off the QR as
+`Which apps can scan this?`.
 `SigportSignIn` is the full list, every row the store planned, plus the signer
 app catalog. Both hand off to the same `SigportScreens`, so a passkey view, a
 local identity, a pairing and an unlock behave identically in either one — and
