@@ -4,10 +4,8 @@ import { AccountGate } from "~/components/account-gate";
 import { useSigport } from "~/lib/use-sigport";
 
 export default component$(() => {
-  // Every component that calls the hook subscribes to the same module singleton,
-  // so a sign-in anywhere updates the whole page. A callback prop does NOT: a
-  // write to a parent's signal from a QRL invoked inside another QRL does not
-  // re-render the parent.
+  // Each component subscribes to the same module singleton itself: a callback
+  // prop written by a QRL inside another QRL never re-renders the parent.
   const { view } = useSigport();
 
   return (
@@ -16,6 +14,7 @@ export default component$(() => {
       <p class="lede">Nostr sign-in on the headless API — no framework binding.</p>
 
       <AccountGate pubkey={view.value.activePubkey ?? ""} />
+
     </main>
   );
 });

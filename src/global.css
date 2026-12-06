@@ -257,3 +257,85 @@ h1 {
 .signed-in-row .sigport-signout {
   margin-top: 0;
 }
+
+/* Google-style button: icon, one sentence, small print. */
+.sigport-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sigport-btn:hover:not(:disabled) {
+  border-color: #3a4a6a;
+}
+
+.sigport-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sigport-btn--primary {
+  border: 0;
+  background: var(--accent, #7c5cff);
+  color: #fff;
+  justify-content: center;
+}
+
+.sigport-btn--dashed {
+  border-style: dashed;
+}
+
+.sigport-btn-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.sigport-btn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sigport-btn-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sigport-btn-note {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.sigport-more-link {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.sigport-more {
+  margin-top: 22px;
+}
+
+.sigport-more > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #94a3b8;
+  list-style: none;
+}
+
+.sigport-more > summary::marker,
+.sigport-more > summary::-webkit-details-marker {
+  display: none;
+}

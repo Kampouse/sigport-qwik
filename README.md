@@ -24,7 +24,34 @@ shell that fails in this environment, so `build` is explicit
 | `src/lib/use-sigport.ts` | `useSigport()` — plain-JSON view + rows, detection, subscriptions |
 | `src/components/sigport-signin.tsx` | the panel: rows, pairing code, error, sign out |
 | `src/components/sigport-row.tsx` | one row; the click is a QRL so the prompt stays a gesture |
-| `src/components/account-gate.tsx` | picks the panel or the signed-in line |
+| `src/components/account-gate.tsx` | picks a kit or the signed-in line |
+| `src/components/sigport-providers.tsx` | Google-style kit: `Continue with …` buttons |
+| `src/components/sigport-button.tsx` | one branded button — SDK icon, label, small print |
+| `src/components/sigport-view-screen.tsx` | one adapter screen: fields + action buttons |
+| `src/components/sigport-screens.tsx` | every non-list screen: view, catalog, unlock, pairing |
+
+## Two kits, one set of screens
+
+`SigportProviders` is the Google-OAuth-shaped kit: a short stack of branded
+buttons (`Continue with a browser extension`, `Continue with a passkey`,
+`Create a new identity`, `Continue as a guest`, `Continue with a signer app`).
+`SigportSignIn` is the full list, every row the store planned, plus the signer
+app catalog. Both hand off to the same `SigportScreens`, so a passkey view, a
+local identity, a pairing and an unlock behave identically in either one — and
+both are self-contained, so **render one kit per page**, never both, or the two
+copies of `SigportScreens` end up in the DOM side by side.
+
+`SigportButton` is the primitive underneath: the icon comes from the SDK's own
+`ICONS`, the label is the sentence, the note is the small print, and the click
+stays a QRL. Practical consequence: passkey's `run(actionId, values)` reads the
+inputs through the parent, and the parent reads them from the DOM at click time —
+so the inputs are deliberately uncontrolled. Forward `icons={ICONS.phone}` for the
+signer-app entry; `ICONS` also carries `passkey`, `key`, `wallet`, `eye`,
+`compass`, `plus`.
+
+The demo at `/` renders the provider kit inside `AccountGate`; open
+`https://sigport-qwik.pages.dev/all` in dev only, since SSG prerenders a single
+page.
 
 ## What the SDK gives you
 

@@ -1,6 +1,6 @@
 import { $, component$, type PropFunction } from '@builder.io/qwik';
 import { sigport } from '~/lib/sigport';
-import { SigportSignIn } from './sigport-signin';
+import { SigportProviders } from './sigport-providers';
 
 export interface AccountGateProps {
   /** Empty until someone signs in. */
@@ -16,8 +16,8 @@ export interface AccountGateProps {
  * nullishness, so an empty string never flips it. A component re-renders whole
  * when its prop changes, and a prop is plain JSON.
  *
- * The signed-in branch carries its own sign-out: once `pubkey` is set the panel
- * is gone, so the panel's own button would be unreachable.
+ * The signed-in branch carries its own sign-out: once `pubkey` is set the card
+ * is gone, so the card's own button would be unreachable.
  */
 export const AccountGate = component$<AccountGateProps>((props) => {
   const signOut = $(() => sigport.signOut());
@@ -35,5 +35,5 @@ export const AccountGate = component$<AccountGateProps>((props) => {
     );
   }
 
-  return <SigportSignIn title="Sign in" onAccount$={props.onAccount$} />;
+  return <SigportProviders title="Sign in" onAccount$={props.onAccount$} />;
 });
