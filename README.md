@@ -1,0 +1,75 @@
+# Sigport × Qwik
+
+Nostr sign-in for a Qwik app on the **raw** `@sigport/core` API — no web
+components, no React binding, no adapter package.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Deployed (static SSG) at **https://sigport-qwik.pages.dev/** via
+`npm run deploy` — `npm run build` prerenders `dist/`, and
+`scripts/deploy-pages.mjs` writes the Pages-only `wrangler.jsonc` and uploads it
+(first run: `wrangler pages project create sigport-qwik --production-branch main`).
+`qwik build` is *not* the build here: it runs `build.types` through an execa
+shell that fails in this environment, so `build` is explicit
+`build.client && build.server`.
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `src/lib/sigport.ts` | the one session, a module singleton created at import |
+| `src/lib/use-sigport.ts` | `useSigport()` — plain-JSON view + rows, detection, subscriptions |
+| `src/components/sigport-signin.tsx` | the panel: rows, pairing code, error, sign out |
+| `src/components/sigport-row.tsx` | one row; the click is a QRL so the prompt stays a gesture |
+| `src/components/account-gate.tsx` | picks the panel or the signed-in line |
+
+## What the SDK gives you
+
+```ts
+getState(): SigportState             // status, plan, pairing, busy, error, accounts
+subscribe(listener): () => void       // returns its unsubscribe
+describeRows(store, state)            // { shown, others } of plain JSON rows
+detect(): Promise<Plan>               // reads the page: needs `window`
+choose(id): Promise<void>             // sign in with one click, or open a view
+manager: AccountManager               // applesauce — `manager.active` is the account
+```
+
+## The four Qwik laws this app proves
+
+1. **Never hold `SigportState` or an `IAccount` in a signal.** Accounts wrap
+   signers (class instances); Qwik drops class instances from serialized state
+   silently — the page renders, every click dies. `useSigport` reduces the store
+   to `SigportView` (strings and booleans) plus rows, and keeps the session in
+   `src/lib/sigport.ts`.
+2. **The signed-in account is `sigport.manager.active`, not `state.accounts`.**
+   `accounts` is what is *remembered*; a guest/throwaway sign-in only appears on
+   the account manager. Node proof: after `choose('guest')`,
+   `getState().accounts.length === 0` while `manager.active.pubkey` is set.
+3. **A component-scope closure captured by `useVisibleTask$` kills the prerender
+   with `QWIK ERROR Code(3)`** (the SSG page ships a 500). Inline the task body;
+   module-scope helpers are fine, closures are not.
+4. **Conditional UI must switch on a prop, not on a signal read in JSX.**
+   `{sig.value ? <A/> : <B/>}` compiles to a toggle that only re-evaluates
+   nullishness, so `''` never flips to a key. `AccountGate` re-renders whole
+   when its `pubkey` prop changes; the demo route also runs `useSigport()`
+   itself, because a write to a parent's signal from a QRL invoked inside
+   another QRL does not re-render that parent.
+
+Two smaller ones, both load-bearing here: `useVisibleTask$`'s default
+`intersection-observer` strategy never fires in a headless viewport, so the panel
+uses `strategy: 'document-ready'` (there is no `eagerness` option on
+`OnVisibleTaskOptions` in Qwik 1.20), and the panel surfaces `detect()` and
+`choose()` failures verbatim instead of spinning forever.
+
+## Verified
+
+- `npx tsc --noEmit` clean; client and SSR builds clean; SSR 200 with a
+  `qwik/json` state free of class instances.
+- In a real browser: 8 rows render from live detection (Passkey, Just look
+  around, Create a local identity, Remote signer, Read-only, Browser extension,
+  MetaMask/OneKey disabled, plus 2 under "Other ways"); clicking *Just look
+  around* signs in and the page becomes `Signed in as <pubkey>…` (each guest
+  identity is new, so the key differs every run).

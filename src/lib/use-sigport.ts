@@ -1,0 +1,223 @@
+import { useSignal, useVisibleTask$ } from '@builder.io/qwik';
+import {
+  describeCatalog,
+  describeRows,
+  type CatalogRow,
+  type RelayCheck,
+  type Row,
+  type Screen,
+  type SigportState,
+} from '@sigport/core';
+import { sigport } from './sigport';
+
+/** The pairing code a signer app (Primal, Clave, Amber…) scans. */
+export interface SigportPairing {
+  /** `null` while the relays are still being checked. */
+  uri: string | null;
+  relay: string | null;
+  checks: readonly { url: string; status: RelayCheck['status'] }[];
+}
+
+/**
+ * Everything the UI is allowed to know about the session.
+ *
+ * Neither `SigportState` nor an `IAccount` may sit in a signal: accounts hold
+ * signers (class instances), and Qwik drops class instances from the serialized
+ * state silently — the page renders, then every click dies. The store is reduced
+ * to plain JSON here; `rows` and `catalog` are described from the live session.
+ */
+export interface SigportView {
+  status: SigportState['status'];
+  busy: boolean;
+  error: string | null;
+  /** Which screen the store asks for: list, an adapter's view, catalog, relays. */
+  screen: Screen['name'];
+  /** The account the unlock screen is about, when it is open. */
+  screenAccount: string | null;
+  pairing: SigportPairing | null;
+  /** The account that can sign now — throwaways included. */
+  activePubkey: string | null;
+  /** Remembered accounts, throwaways left out. */
+  accountPubkeys: readonly string[];
+}
+
+/**
+ * An adapter's own screen, reduced to plain JSON.
+ *
+ * `View` carries `run` callbacks; those must never cross into JSX (Qwik cannot
+ * serialize a function inside a prop), so only ids, labels and field data do.
+ */
+export interface SigportScreenView {
+  title: string;
+  lede: string | null;
+  note: string | null;
+  fields: readonly {
+    name: string;
+    label: string;
+    type: 'text' | 'password';
+    placeholder: string | null;
+    mono: boolean;
+    value: string;
+  }[];
+  actions: readonly {
+    id: string;
+    label: string;
+    primary: boolean;
+    needs: readonly string[];
+  }[];
+}
+
+export interface SigportCatalog {
+  shown: readonly CatalogRow[];
+  hidden: readonly CatalogRow[];
+  more?: string;
+}
+
+const EMPTY: SigportView = {
+  status: 'idle',
+  busy: false,
+  error: null,
+  screen: 'list',
+  screenAccount: null,
+  pairing: null,
+  activePubkey: null,
+  accountPubkeys: [],
+};
+
+const NO_CATALOG: SigportCatalog = { shown: [], hidden: [] };
+
+/** Module scope: a QRL may statically import this, but never capture a closure. */
+const viewOf = (state: SigportState): SigportView => ({
+  status: state.status,
+  busy: state.busy,
+  error: state.error,
+  screen: state.screen.name,
+  screenAccount: state.screen.name === 'unlock' ? state.screen.account : null,
+  pairing: state.pairing
+    ? {
+        uri: state.pairing.uri,
+        relay: state.pairing.relay ?? null,
+        checks: (state.pairing.checks ?? []).map((check) => ({
+          url: check.url,
+          status: check.status,
+        })),
+      }
+    : null,
+  // `state.accounts` is what is REMEMBERED; a guest/throwaway sign-in only
+  // shows up on applesauce's account manager.
+  activePubkey: sigport.manager.active?.pubkey ?? null,
+  accountPubkeys: state.accounts.map((account) => account.pubkey),
+});
+
+const screenViewOf = (state: SigportState): SigportScreenView | null => {
+  if (state.screen.name !== 'view') return null;
+  const view = sigport.viewOf(state.screen.adapter);
+  if (!view) return null;
+  return {
+    title: view.title,
+    lede: view.lede ?? null,
+    note: view.note ?? null,
+    fields: (view.fields ?? []).map((field) => ({
+      name: field.name,
+      label: field.label,
+      type: field.type ?? 'text',
+      placeholder: field.placeholder ?? null,
+      mono: field.mono ?? false,
+      value: field.value ?? '',
+    })),
+    actions: (view.actions ?? []).map((action) => ({
+      id: action.id,
+      label: action.label,
+      primary: action.primary ?? false,
+      needs: action.needs ?? [],
+    })),
+  };
+};
+
+const catalogOf = (state: SigportState): SigportCatalog =>
+  state.screen.name === 'catalog'
+    ? describeCatalog(sigport, state.screen.adapter, state, { limit: 8 })
+    : NO_CATALOG;
+
+/**
+ * Waits until a relay answers and the pairing code exists.
+ *
+ * `state.pairing.uri` is `null` while relays are checked, so a tap that opens
+ * the app has to wait for the code instead of handing over a download page.
+ * Module scope on purpose: this is a plain async function, not a QRL — no signal
+ * or prop is captured, only the module singleton.
+ */
+export const waitForPairingUri = async (timeoutMs = 15000): Promise<string | null> => {
+  const started = Date.now();
+  for (;;) {
+    const uri = sigport.getState().pairing?.uri ?? null;
+    if (uri) return uri;
+    if (Date.now() - started >= timeoutMs) return null;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+};
+
+export const useSigport = () => {
+  const view = useSignal<SigportView>(EMPTY);
+  const rows = useSignal<{ shown: readonly Row[]; others: readonly Row[] }>({
+    shown: [],
+    others: [],
+  });
+  const catalog = useSignal<SigportCatalog>(NO_CATALOG);
+  const screenView = useSignal<SigportScreenView | null>(null);
+
+  // The task body is inlined on purpose: a component-scope helper captured by
+  // this QRL kills the prerender with QWIK ERROR Code(3).
+  // `strategy: 'document-ready'` — the panel is above the fold, so run as soon as
+  // the document is ready; the default waits for an intersection observer, which
+  // never fires in a headless viewport. Never leave the panel on a spinner —
+  // surface any failure verbatim.
+  useVisibleTask$(async ({ cleanup }) => {
+    try {
+      view.value = viewOf(sigport.getState());
+      rows.value = describeRows(sigport, sigport.getState());
+      catalog.value = catalogOf(sigport.getState());
+      screenView.value = screenViewOf(sigport.getState());
+      screenView.value = screenViewOf(sigport.getState());
+
+      // Detection reads the page, so it only runs here — never in a loader.
+      await sigport.detect();
+
+      view.value = viewOf(sigport.getState());
+      rows.value = describeRows(sigport, sigport.getState());
+      catalog.value = catalogOf(sigport.getState());
+      screenView.value = screenViewOf(sigport.getState());
+      screenView.value = screenViewOf(sigport.getState());
+    } catch (error) {
+      view.value = {
+        ...EMPTY,
+        error: `sign-in panel failed: ${(error as Error)?.message ?? String(error)}`,
+      };
+      return;
+    }
+
+    // `subscribe` returns its unsubscribe — exactly the task's cleanup.
+    const stopState = sigport.subscribe((next) => {
+      view.value = viewOf(next);
+      rows.value = describeRows(sigport, next);
+      catalog.value = catalogOf(next);
+      screenView.value = screenViewOf(next);
+    });
+
+    // A sign-in that finishes later (bunker, wallet) changes the manager first.
+    const stopActive = sigport.manager?.active$?.subscribe(() => {
+      const state = sigport.getState();
+      view.value = viewOf(state);
+      rows.value = describeRows(sigport, state);
+      catalog.value = catalogOf(state);
+      screenView.value = screenViewOf(state);
+    });
+
+    cleanup(() => {
+      stopState();
+      stopActive?.unsubscribe();
+    });
+  }, { strategy: 'document-ready' });
+
+  return { view, rows, catalog, screenView };
+};
