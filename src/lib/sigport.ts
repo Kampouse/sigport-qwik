@@ -10,9 +10,17 @@ import { all } from '@sigport/core/all';
  */
 export const sigport = createSigport({
   adapters: all(),
-  app: { name: 'Links' },
+  app: { name: 'Sigport' },
   // `localStorage` by default: remembered accounts survive a reload.
 });
 
-// TEMP debug hook: lets a probe read the store from the console.
-if (typeof window !== 'undefined') (window as any).__sig = sigport;
+declare global {
+  interface Window {
+    /** `__sig` in the console: the live session, for debugging only. */
+    __sig?: typeof sigport;
+  }
+}
+
+// A console handle, not app state: the UI reads `useSigport()`. Without it a
+// QR or relay problem can only be diagnosed by reading the DOM.
+if (typeof window !== 'undefined') window.__sig = sigport;

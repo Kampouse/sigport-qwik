@@ -1,140 +1,137 @@
 # Sigport × Qwik
 
 Nostr sign-in for a Qwik app on the **raw** `@sigport/core` API — no web
-components, no React binding, no adapter package.
+components, no React binding, no adapter package. One card: a passkey, a local
+identity, a guest, or a signer app via a QR code.
+
+- Production: **https://sigport-qwik.pages.dev** (static SSG on Cloudflare Pages)
+- Also `/all` on the same host: every row, "Other ways" included
+
+## Quick start
+
+Node **20.19+** (`npm run cf:login` needs wrangler 4).
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev          # http://localhost:5173
+npm run check        # prettier + eslint + tsc — run before pushing
 ```
 
-Deployed (static SSG) at **https://sigport-qwik.pages.dev/** via
-`npm run deploy` — `npm run build` prerenders `dist/`, and
-`scripts/deploy-pages.mjs` writes the Pages-only `wrangler.jsonc` and uploads it
-(first run: `wrangler pages project create sigport-qwik --production-branch main`).
-`qwik build` is *not* the build here: it runs `build.types` through an execa
-shell that fails in this environment, so `build` is explicit
-`build.client && build.server`.
+## Commands
 
-## Files
+| Command                     | What it does                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `npm run dev`               | Vite dev server, SSR mode, HMR                                                                              |
+| `npm run build`             | `build.client` (browser + prerender) then `build.server` (the static adapter picks the pages to pre-render) |
+| `npm run preview` | build, then serve `dist/` on :4173 through `wrangler pages dev` — the same runtime Pages uses |
+| `npm run typecheck`         | `tsc --noEmit`                                                                                              |
+| `npm run lint` / `lint:fix` | eslint over `src/**/*.ts*`                                                                                  |
+| `npm run fmt` / `fmt:check` | prettier (`.prettierrc.json`)                                                                               |
+| `npm run check`             | all three checks, what CI should run                                                                        |
+| `npm run deploy`            | build, then upload `dist/` to Pages                                                                         |
+| `npm run deploy:only`       | upload the existing `dist/` (no build)                                                                      |
+| `npm run cf:login`          | one-time `wrangler login` on this machine                                                                   |
+| `npm run cf:create`         | one-time `wrangler pages project create`                                                                    |
+| `npm run clean`             | remove `dist/`, `server/`, `tmp/`, `.wrangler/`                                                             |
 
-| File | Role |
-| --- | --- |
-| `src/lib/sigport.ts` | the one session, a module singleton created at import |
-| `src/lib/use-sigport.ts` | `useSigport()` — plain-JSON view + rows, detection, subscriptions |
-| `src/components/sigport-signin.tsx` | the panel: rows, pairing code, error, sign out |
-| `src/components/sigport-row.tsx` | one row; the click is a QRL so the prompt stays a gesture |
-| `src/components/account-gate.tsx` | picks a kit or the signed-in line |
-| `src/components/sigport-providers.tsx` | Google-style kit: `Continue with …` buttons |
-| `src/components/sigport-button.tsx` | one branded button — SDK icon, label, small print |
-| `src/components/sigport-view-screen.tsx` | one adapter screen: fields + action buttons |
-| `src/components/sigport-screens.tsx` | every non-list screen: view, catalog, unlock, pairing |
-| `src/components/sigport-qr.tsx` | pairing QR — one SVG path from `qrcode`'s `create()` matrix |
-| `src/components/sigport-error.tsx` | a failure: hairline red, the text, one Dismiss |
-| `src/components/sigport-options.tsx` | the card's buttons — provider rows + the QR entry |
+`npm run build` is `build.client && build.server` on purpose: the Qwik CLI's own
+`qwik build` runs the type build through a shell that fails here, so the two
+Vite passes are spelled out.
 
-## Styling: Tailwind v4, no stylesheet
+## Layout
 
-There is no `.sigport-*` CSS any more — every class in the JSX is a Tailwind
-utility, so a component cannot drift from its style. `src/global.css` is only
-`@import "tailwindcss"` plus the two font stacks in `@theme`; `tailwindcss()`
-from `@tailwindcss/vite` is a Vite plugin in `vite.config.ts` (no PostCSS, no
-`tailwind.config.js`), so the same setup covers the client build and the SSG
-adapter. Page fill, type, antialiasing, `scheme-light-dark` and the
-invert-on-select all live on `<body>` in `src/root.tsx`; `dark:` follows
-`prefers-color-scheme`, verified by emulating both schemes.
-
-**Never let two utilities of the same property compete.** Tailwind resolves
-them by **stylesheet** order, not class order — `bg-white bg-black` is white,
-and `justify-start justify-center` is left-aligned, whatever order you wrote
-them in. That painted the primary button white-on-white and left it
-left-aligned on the first conversion. The base class list now carries shape
-only (`flex min-h-10 rounded-lg border px-3 py-1.5 text-sm`), and each variant
-branch owns its own colours and alignment.
-
-## Two kits, one set of screens
-
-`SigportProviders` is the Google-OAuth-shaped kit: a short stack of branded
-buttons (`Continue with a browser extension`, `Continue with a passkey`,
-`Create a new identity`, `Continue as a guest`) and one purpose-built
-`Scan a QR code to log in`, which goes straight to the pairing code — the
-signer-app catalog is no longer an intermediate click, it hangs off the QR as
-`Which apps can scan this?`.
-`SigportSignIn` is the full list, every row the store planned, plus the signer
-app catalog. Both hand off to the same `SigportScreens`, so a passkey view, a
-local identity, a pairing and an unlock behave identically in either one — and
-both are self-contained, so **render one kit per page**, never both, or the two
-copies of `SigportScreens` end up in the DOM side by side.
-
-The SDK's default pairing relays (`relay.damus.io`, `nos.lol`, `relay.nsec.app`)
-never complete a WebSocket from every network — two of them time out and damus
-errors on a filtered connection, so no pairing code ever exists and the panel
-sits on "waiting for a relay" with no QR. `src/lib/relays.ts` pairs through
-`relay.primal.net` first (all five there answered a raw `new WebSocket()`),
-with a picker to re-pair through another one.
-
-A NIP-46 pairing is scanned, not pasted: `SigportQr` draws the
-`nostrconnect://` URI as one SVG path (37 modules, error correction M, 208px)
-with a white quiet zone, and the copyable code stays under it for a desktop
-tab. Catalog rows split by `link`: `open` rows start `choose('remote')` in
-place (`Pair with Nsec.app`), `download` rows are plain links to the store
-page (`Get Amber`, `Get Primal`) — a download page is not a sign-in.
-
-`SigportButton` is the primitive underneath: the icon comes from the SDK's own
-`ICONS`, the label is the sentence, the note is the small print, and the click
-stays a QRL. Practical consequence: passkey's `run(actionId, values)` reads the
-inputs through the parent, and the parent reads them from the DOM at click time —
-so the inputs are deliberately uncontrolled. Forward `icons={ICONS.phone}` for the
-signer-app entry; `ICONS` also carries `passkey`, `key`, `wallet`, `eye`,
-`compass`, `plus`.
-
-The demo at `/` renders the provider kit inside `AccountGate`; `SigportSignIn` is
-there for an "all the ways" page — same `src/routes`, so it deploys the same way.
-
-## What the SDK gives you
-
-```ts
-getState(): SigportState             // status, plan, pairing, busy, error, accounts
-subscribe(listener): () => void       // returns its unsubscribe
-describeRows(store, state)            // { shown, others } of plain JSON rows
-detect(): Promise<Plan>               // reads the page: needs `window`
-choose(id): Promise<void>             // sign in with one click, or open a view
-manager: AccountManager               // applesauce — `manager.active` is the account
+```
+src/lib/sigport.ts        one session, created at import (module singleton)
+src/lib/use-sigport.ts    useSigport(): JSON view + rows + catalog, subscriptions
+src/lib/relays.ts         PAIRING_RELAYS — where a signer app is reached
+src/routes/index.tsx      /      AccountGate: four rows + "Scan a QR code"
+src/routes/all/index.tsx  /all   SigportSignIn: every row, "Other ways" included
+src/components/           the card, one job per file
 ```
 
-## The four Qwik laws this app proves
+| Component                 | Job                                                       |
+| ------------------------- | --------------------------------------------------------- |
+| `sigport-providers.tsx`   | the card; switches list ⇄ screens on a **prop**           |
+| `sigport-options.tsx`     | its buttons: provider rows + the QR entry                 |
+| `sigport-screens.tsx`     | every non-list screen: view, catalog, unlock, pairing     |
+| `sigport-pairing.tsx`     | the code, the QR, the deep link, "Try again"              |
+| `sigport-view-screen.tsx` | one adapter's own screen: fields + actions                |
+| `sigport-signin.tsx`      | the full list kit used by `/all`                          |
+| `sigport-row.tsx`         | one row; the click stays a QRL (a prompt needs a gesture) |
+| `sigport-qr.tsx`          | the QR: one SVG path from `qrcode`'s matrix               |
+| `sigport-button.tsx`      | one branded button: SDK icon, label, small print          |
+| `sigport-error.tsx`       | a failure: hairline red, the text, one Dismiss            |
+| `account-gate.tsx`        | signed-out ⇒ the card; signed-in ⇒ the pubkey + Sign out  |
+| `theme-toggle.tsx`        | the `html.dark` switch                                    |
 
-1. **Never hold `SigportState` or an `IAccount` in a signal.** Accounts wrap
-   signers (class instances); Qwik drops class instances from serialized state
-   silently — the page renders, every click dies. `useSigport` reduces the store
-   to `SigportView` (strings and booleans) plus rows, and keeps the session in
-   `src/lib/sigport.ts`.
-2. **The signed-in account is `sigport.manager.active`, not `state.accounts`.**
-   `accounts` is what is *remembered*; a guest/throwaway sign-in only appears on
-   the account manager. Node proof: after `choose('guest')`,
-   `getState().accounts.length === 0` while `manager.active.pubkey` is set.
-3. **A component-scope closure captured by `useVisibleTask$` kills the prerender
-   with `QWIK ERROR Code(3)`** (the SSG page ships a 500). Inline the task body;
-   module-scope helpers are fine, closures are not.
-4. **Conditional UI must switch on a prop, not on a signal read in JSX.**
-   `{sig.value ? <A/> : <B/>}` compiles to a toggle that only re-evaluates
-   nullishness, so `''` never flips to a key. `AccountGate` re-renders whole
-   when its `pubkey` prop changes; the demo route also runs `useSigport()`
-   itself, because a write to a parent's signal from a QRL invoked inside
-   another QRL does not re-render that parent.
+Render **one kit per page**: `/` uses `AccountGate`, `/all` uses
+`SigportSignIn`. Both mount `SigportScreens`; two kits on one page would put
+two copies of the screens in the DOM.
 
-Two smaller ones, both load-bearing here: `useVisibleTask$`'s default
-`intersection-observer` strategy never fires in a headless viewport, so the panel
-uses `strategy: 'document-ready'` (there is no `eagerness` option on
-`OnVisibleTaskOptions` in Qwik 1.20), and the panel surfaces `detect()` and
-`choose()` failures verbatim instead of spinning forever.
+## Theming
 
-## Verified
+The palette is better-auth/better-hub's, ported as tokens in `src/global.css`:
+`hubLight` on `:root`, Midnight on `:root.dark`, mapped to Tailwind through
+`@theme inline` — so `bg-card`, `border-border`, `text-muted-foreground` are
+ordinary utilities. Change a colour in one place, both the card and the buttons
+follow.
 
-- `npx tsc --noEmit` clean; client and SSR builds clean; SSR 200 with a
-  `qwik/json` state free of class instances.
-- In a real browser: 8 rows render from live detection (Passkey, Just look
-  around, Create a local identity, Remote signer, Read-only, Browser extension,
-  MetaMask/OneKey disabled, plus 2 under "Other ways"); clicking *Just look
-  around* signs in and the page becomes `Signed in as <pubkey>…` (each guest
-  identity is new, so the key differs every run).
+Dark is a **class** (`html.dark`), not a media query: `@custom-variant dark`
+makes `dark:` follow it, the class is set before first paint in `src/root.tsx`
+(stored choice, else the system preference), and `ThemeToggle` flips it and
+stores the choice. Both icons sit in the DOM and `dark:hidden` / `dark:block`
+picks one — a signal written inside the toggle's own QRL would not re-render.
+
+## Deploying
+
+```bash
+npm run cf:login      # once per machine
+npm run cf:create     # once per project (already done for sigport-qwik)
+npm run deploy        # build + upload to the production branch
+```
+
+`wrangler.jsonc` is committed and holds only Pages keys (`name`,
+`pages_build_output_dir`, `compatibility_date`) — Workers keys such as
+`assets` or `observability` make Pages reject the file. `deploy-pages.mjs` is a
+guard plus `wrangler pages deploy`; nothing is written at deploy time, and no
+`WRANGLER=` path to another checkout is needed.
+
+An upload that is not on `main` lands as a preview: `https://<hash>.sigport-qwik.pages.dev`,
+which is the safest way to check a change on a phone.
+
+## Debugging
+
+`window.__sig` is the live session (`src/lib/sigport.ts`), so the console can
+answer the questions the UI cannot:
+
+```js
+__sig.getState(); // screen, busy, pairing, error, accounts
+__sig.getState().pairing; // { uri, relay, checks } while pairing
+__sig.manager.active; // the account that can sign now
+new WebSocket('wss://relay.primal.net'); // does this network reach it?
+```
+
+A pairing that never yields a code is usually the relay, not the app: the store
+sits on `pairing: { uri: null, checks: [...] }` and every check is `timeout`.
+
+## Rules this app is built on
+
+Each one is here because it broke the app first.
+
+1. **No class instance in a signal or the store.** Accounts wrap signers; Qwik
+   drops class instances from serialized state silently — the page renders and
+   every click dies. `useSigport()` reduces the session to strings and booleans.
+2. **No nullable store read inside JSX.** JSX is evaluated in a later pass than
+   the guard that built it, so `pairing.value.uri` throws after the phone
+   approves. Compute a non-nullable signal (`pairingUri`, `screen`) and pass
+   primitives (`uri: string`) as props.
+3. **Conditional UI switches on a prop, not a signal read in JSX.**
+   `{flag ? <A/> : <B/>}` compiles to a toggle that only re-evaluates
+   nullishness; `''` never flips it and Back leaves the panel on screen.
+4. **A signal written inside a QRL does not re-render its own JSX.** The toggle
+   swaps icons in CSS instead; state that must repaint is written from a task.
+5. **Two Tailwind utilities of one property resolve by stylesheet order, not
+   class order.** Keep base classes shape-only (`flex min-h-10 rounded-md
+border px-3`); each variant branch owns its colours and alignment.
+6. **`README` and code move together.** A component that changes shape changes
+   its row in the table above.

@@ -45,7 +45,12 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
 
         <ul class="m-0 grid list-none gap-2 p-0">
           {rows.value.shown.map((row) => (
-            <SigportRow key={row.id} row={row} busy={view.value.busy} onChoose$={choose} />
+            <SigportRow
+              key={row.id}
+              row={row}
+              busy={view.value.busy}
+              onChoose$={choose}
+            />
           ))}
         </ul>
 
@@ -56,7 +61,12 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
             </summary>
             <ul class="mt-2 grid list-none gap-2 p-0">
               {rows.value.others.map((row) => (
-                <SigportRow key={row.id} row={row} busy={view.value.busy} onChoose$={choose} />
+                <SigportRow
+                  key={row.id}
+                  row={row}
+                  busy={view.value.busy}
+                  onChoose$={choose}
+                />
               ))}
             </ul>
           </details>

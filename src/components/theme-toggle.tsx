@@ -6,9 +6,7 @@ const STROKE = {
   'stroke-linecap': 'round',
 } as const;
 
-const MOON = [
-  'M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z',
-];
+const MOON = ['M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z'];
 const SUN = [
   'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z',
   'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
@@ -46,7 +44,11 @@ export const ThemeToggle = component$(() => {
           <path key={index} {...STROKE} stroke="currentColor" d={path} />
         ))}
       </svg>
-      <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" aria-hidden="true">
+      <svg
+        class="hidden h-4 w-4 dark:block"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
         {SUN.map((path, index) => (
           <path key={index} {...STROKE} stroke="currentColor" d={path} />
         ))}

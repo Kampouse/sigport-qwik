@@ -1,8 +1,8 @@
-import { component$ } from "@builder.io/qwik";
-import type { DocumentHead } from "@builder.io/qwik-city";
-import { AccountGate } from "~/components/account-gate";
-import { ThemeToggle } from "~/components/theme-toggle";
-import { useSigport } from "~/lib/use-sigport";
+import { component$ } from '@builder.io/qwik';
+import type { DocumentHead } from '@builder.io/qwik-city';
+import { AccountGate } from '~/components/account-gate';
+import { ThemeToggle } from '~/components/theme-toggle';
+import { useSigport } from '~/lib/use-sigport';
 
 export default component$(() => {
   // Each component subscribes to the same module singleton itself: a callback
@@ -23,12 +23,14 @@ export default component$(() => {
         to continue to Sigport — a wallet, a passkey or a signer app.
       </p>
 
-      <AccountGate pubkey={view.value.activePubkey ?? ""} />
+      <AccountGate pubkey={view.value.activePubkey ?? ''} />
     </main>
   );
 });
 
 export const head: DocumentHead = {
-  title: "Sigport × Qwik",
-  meta: [{ name: "description", content: "Nostr sign-in on the raw Sigport API" }],
+  title: 'Sigport × Qwik',
+  meta: [
+    { name: 'description', content: 'Nostr sign-in on the raw Sigport API' },
+  ],
 };

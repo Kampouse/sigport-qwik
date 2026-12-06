@@ -1,0 +1,8 @@
+{
+  // Cloudflare Pages only: this file is read by `wrangler pages deploy`, which
+  // rejects Workers keys (`assets`, `observability`, `main`). Keeping it here
+  // and committed is what lets `npm run deploy:only` be one plain command.
+  "name": "sigport-qwik",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2025-01-01",
+}

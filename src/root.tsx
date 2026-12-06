@@ -1,8 +1,8 @@
-import { component$, isDev } from "@builder.io/qwik";
-import { QwikCityProvider, RouterOutlet } from "@builder.io/qwik-city";
-import { RouterHead } from "./components/router-head/router-head";
+import { component$, isDev } from '@builder.io/qwik';
+import { QwikCityProvider, RouterOutlet } from '@builder.io/qwik-city';
+import { RouterHead } from './components/router-head/router-head';
 
-import "./global.css";
+import './global.css';
 
 /**
  * The theme class is set before the first paint, exactly as better-hub does:
@@ -50,7 +50,10 @@ export default component$(() => {
       </head>
       {/* Fill, type, antialiasing and both palettes live in `global.css`:
           the light tokens on `:root`, the dark ones on `:root.dark`. */}
-      <body lang="en" class="min-h-screen bg-background font-sans text-foreground">
+      <body
+        lang="en"
+        class="min-h-screen bg-background font-sans text-foreground"
+      >
         <RouterOutlet />
       </body>
     </QwikCityProvider>

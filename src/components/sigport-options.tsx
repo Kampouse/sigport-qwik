@@ -3,7 +3,6 @@ import {
   component$,
   useComputed$,
   useSignal,
-  useVisibleTask$,
   type PropFunction,
 } from '@builder.io/qwik';
 import { ICONS, type Row } from '@sigport/core';
@@ -19,7 +18,12 @@ export interface SigportOptionsProps {
   onAccount$?: PropFunction<(pubkey: string) => void>;
 }
 
-const DEFAULT_IDS: readonly string[] = ['extension', 'passkey', 'local', 'guest'];
+const DEFAULT_IDS: readonly string[] = [
+  'extension',
+  'passkey',
+  'local',
+  'guest',
+];
 
 /** Google-style wording per row id. */
 const LABELS: Readonly<Record<string, string>> = {
@@ -41,20 +45,6 @@ const LABELS: Readonly<Record<string, string>> = {
 export const SigportOptions = component$<SigportOptionsProps>((props) => {
   const { view, rows } = useSigport();
   const failure = useSignal('');
-  const touch = useSignal(false);
-
-  useVisibleTask$(
-    ({ cleanup }) => {
-      const query = window.matchMedia('(pointer: coarse)');
-      touch.value = query.matches;
-      const onChange = () => {
-        touch.value = query.matches;
-      };
-      query.addEventListener('change', onChange);
-      cleanup(() => query.removeEventListener('change', onChange));
-    },
-    { strategy: 'document-ready' },
-  );
 
   const offered = useComputed$(() => {
     const all = [...rows.value.shown, ...rows.value.others];
@@ -93,12 +83,8 @@ export const SigportOptions = component$<SigportOptionsProps>((props) => {
 
       <SigportButton
         icon={ICONS.phone}
-        label={touch.value ? 'Log in with a signer app' : 'Scan a QR code to log in'}
-        note={
-          touch.value
-            ? 'Primal, Clave, Amber — opens in the app'
-            : 'Primal, Clave, Amber, Nsec.app'
-        }
+        label="Scan a QR code to log in"
+        note="Primal, Clave, Amber, Nsec.app"
         onClick$={() => choose('remote')}
       />
 

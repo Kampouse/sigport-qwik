@@ -3,17 +3,15 @@
 /lib
 /lib-types
 /server
+/tmp
 
 # Development
 node_modules
 .env
 *.local
-
-# Cloudflare Pages config written by scripts/deploy-pages.mjs
-wrangler.jsonc
+.wrangler
 
 # Cache
-/tmp
 .cache
 .mf
 .rollup.cache
@@ -30,9 +28,9 @@ lerna-debug.log*
 
 # Editor
 .vscode/*
+!.vscode/extensions.json
 !.vscode/launch.json
 !.vscode/*.code-snippets
-
 .idea
 .DS_Store
 *.suo
