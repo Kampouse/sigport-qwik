@@ -95,6 +95,24 @@ the utilities are never generated:
 @source "../node_modules/@jemartel01/sigport-qwik/src";
 ```
 
+## Using one piece
+
+Two kinds of export, two levels of coupling:
+
+- **Primitives — no session.** `SigportButton`, `SigportRow`, `SigportError`,
+  `SigportQr`, `Show`, `cx`. Props in, callbacks out; they never call
+  `useSigport()`, so a page that renders only these creates no store (verified:
+  `window.__sig` stays undefined, and a click still works after resumability).
+  `SigportRow` takes `SigportRowData`, so a row can be built by hand
+  (`{ id, label }` is enough) instead of constructing `@sigport/core`'s `Row`.
+- **Everything else — one shared store.** `SigportOptions`, `SigportScreens`,
+  `SigportPairingPanel`, `SigportProviders`, `SigportSignIn`, `SigportLogin`
+  all read the same module-level session, which the first one to render creates.
+  So `SigportOptions` on its own is a working sign-in kit (verified: guest
+  sign-in from a page with no card), and a mix of them shares one account — but
+  two independent sign-ins on one page are not possible, and `appName` is set by
+  the first render.
+
 ## Making it yours
 
 Nothing is forked to restyle the card. Every component takes a `class` merged

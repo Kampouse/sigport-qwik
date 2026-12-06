@@ -2,8 +2,24 @@ import { component$, type PropFunction } from '@builder.io/qwik';
 import type { Row } from '@sigport/core';
 import { cx } from '../cx';
 
+/**
+ * The fields a row is DRAWN from — all but `id`/`label` optional, so a host can
+ * build a row by hand without constructing `@sigport/core`'s whole `Row`.
+ */
+export interface SigportRowData {
+  id: string;
+  label: string;
+  note?: string;
+  icon?: readonly string[];
+  logo?: string;
+  /** `false` greys the row out; anything else leaves it clickable. */
+  enabled?: boolean;
+  dashed?: boolean;
+  opens?: boolean;
+}
+
 export interface SigportRowProps {
-  row: Row;
+  row: Row | SigportRowData;
   busy: boolean;
   /** Called with the row's id; the panel decides what that means. */
   onChoose$: PropFunction<(id: string) => void>;
@@ -24,7 +40,7 @@ export const SigportRow = component$<SigportRowProps>((props) => {
     <li class={cx(props.class)}>
       <button
         type="button"
-        disabled={!row.enabled || props.busy}
+        disabled={row.enabled === false || props.busy}
         onClick$={() => props.onChoose$(row.id)}
         class={cx([
           'flex min-h-10 w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50',

@@ -47,7 +47,11 @@ export {
   SigportButton,
   type SigportButtonProps,
 } from './components/sigport-button';
-export { SigportRow, type SigportRowProps } from './components/sigport-row';
+export {
+  SigportRow,
+  type SigportRowProps,
+  type SigportRowData,
+} from './components/sigport-row';
 export {
   SigportError,
   type SigportErrorProps,
