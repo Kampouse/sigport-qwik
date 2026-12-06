@@ -24,23 +24,17 @@ export const SigportRow = component$<SigportRowProps>((props) => {
         disabled={!row.enabled || props.busy}
         onClick$={() => props.onChoose$(row.id)}
         class={[
-          'flex min-h-10 w-full items-center gap-2.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-left text-sm text-black transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50',
-          'dark:border-neutral-800 dark:bg-black dark:text-white dark:hover:bg-neutral-900',
+          'flex min-h-10 w-full items-center gap-2.5 rounded-md border border-border bg-background px-3 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50',
           row.dashed && 'border-dashed',
         ]}
       >
         {row.logo && <img src={row.logo} alt="" width={22} height={22} />}
         <span class="text-sm font-medium">{row.label}</span>
         {row.note && (
-          <small class="text-xs text-neutral-500 dark:text-neutral-400">
-            {row.note}
-          </small>
+          <small class="text-xs text-muted-foreground">{row.note}</small>
         )}
         {row.opens && (
-          <span
-            class="ml-auto text-neutral-400 dark:text-neutral-500"
-            aria-hidden="true"
-          >
+          <span class="ml-auto text-muted-foreground" aria-hidden="true">
             ›
           </span>
         )}

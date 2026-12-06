@@ -12,9 +12,9 @@ export interface SigportScreensProps {
   onAccount$?: PropFunction<(pubkey: string) => void>;
 }
 
-const NOTE = 'mt-3 text-xs text-neutral-500 dark:text-neutral-400';
+const NOTE = 'mt-3 text-xs text-muted-foreground';
 const LINK =
-  'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs text-neutral-500 underline underline-offset-2 hover:text-black dark:text-neutral-400 dark:hover:text-white';
+  'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs text-link underline-offset-2 hover:underline';
 
 /**
  * Every screen of the store except the list: an adapter's own view, the signer
@@ -127,7 +127,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
                 rel="noreferrer noopener"
               >
                 Get {app.name}
-                <small class="ml-1.5 text-[11px] text-neutral-500">
+                <small class="ml-1.5 text-[11px] text-muted-foreground">
                   {app.platforms}
                 </small>
               </a>

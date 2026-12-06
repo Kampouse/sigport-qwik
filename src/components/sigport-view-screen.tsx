@@ -20,18 +20,18 @@ export interface SigportViewScreenProps {
  */
 export const SigportViewScreen = component$<SigportViewScreenProps>((props) => (
   <div class="mt-1">
-    <h3 class="mt-5 text-[15px] font-semibold">{props.view.title}</h3>
+    <h3 class="mt-5 text-[15px] font-semibold text-foreground">
+      {props.view.title}
+    </h3>
     {props.view.lede && (
-      <p class="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
-        {props.view.lede}
-      </p>
+      <p class="mt-3 text-xs text-muted-foreground">{props.view.lede}</p>
     )}
 
     {props.view.fields.map((field) => (
       <label
         key={field.name}
         data-sigport-field
-        class="mt-3 block text-xs text-neutral-500 dark:text-neutral-400"
+        class="mt-3 block text-xs text-muted-foreground"
       >
         <span>{field.label}</span>
         <input
@@ -40,7 +40,7 @@ export const SigportViewScreen = component$<SigportViewScreenProps>((props) => (
           value={field.value}
           placeholder={field.placeholder ?? undefined}
           autocomplete="off"
-          class="mt-1.5 h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 font-sans text-sm text-black outline-none focus:border-black dark:border-neutral-800 dark:bg-black dark:text-white dark:focus:border-white"
+          class="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
     ))}
@@ -55,9 +55,7 @@ export const SigportViewScreen = component$<SigportViewScreenProps>((props) => (
     ))}
 
     {props.view.note && (
-      <p class="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
-        {props.view.note}
-      </p>
+      <p class="mt-3 text-xs text-muted-foreground">{props.view.note}</p>
     )}
 
     <SigportButton label="Back" onClick$={props.onBack$} />

@@ -13,7 +13,9 @@ export interface SigportSignInProps {
 
 /** A faint text link, and the details summary that hides its marker. */
 const LINK =
-  'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs text-neutral-500 underline underline-offset-2 hover:text-black dark:text-neutral-400 dark:hover:text-white';
+  'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs text-link underline-offset-2 hover:underline';
+const SUMMARY =
+  'cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden';
 
 /**
  * The full list of ways to sign in, every row the store planned.
@@ -36,7 +38,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
     return (
       <>
         {view.value.status !== 'ready' && (
-          <p class="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+          <p class="mt-3 text-xs text-muted-foreground">
             Looking for ways to sign in…
           </p>
         )}
@@ -49,7 +51,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
 
         {rows.value.others.length > 0 && (
           <details class="mt-3">
-            <summary class="cursor-pointer list-none text-xs text-neutral-500 hover:text-black [&::-webkit-details-marker]:hidden dark:text-neutral-400 dark:hover:text-white">
+            <summary class={SUMMARY}>
               Other ways ({rows.value.others.length})
             </summary>
             <ul class="mt-2 grid list-none gap-2 p-0">
@@ -71,7 +73,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
         {view.value.activePubkey && (
           <button
             type="button"
-            class="mt-3 block cursor-pointer rounded-md border border-neutral-200 bg-transparent px-2.5 py-1.5 text-xs text-black hover:bg-neutral-50 dark:border-neutral-800 dark:text-white dark:hover:bg-neutral-900"
+            class="mt-3 block cursor-pointer rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             onClick$={() => sigport.signOut()}
           >
             Sign out
@@ -87,10 +89,14 @@ export const SigportSignIn = component$<SigportSignInProps>((props) => {
 
   return (
     <section
-      class="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-black dark:shadow-none"
+      class="rounded-xl border border-border bg-card p-5 text-card-foreground"
       aria-busy={view.value.busy}
     >
-      {props.title && <h2 class="mb-3 text-sm font-medium">{props.title}</h2>}
+      {props.title && (
+        <h2 class="mb-3 text-sm font-medium text-card-foreground">
+          {props.title}
+        </h2>
+      )}
       <SigportListBody
         visible={view.value.screen === 'list'}
         onAccount$={props.onAccount$}

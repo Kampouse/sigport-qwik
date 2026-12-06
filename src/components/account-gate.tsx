@@ -24,16 +24,16 @@ export const AccountGate = component$<AccountGateProps>((props) => {
 
   if (props.pubkey) {
     return (
-      <div class="mt-4 flex items-center justify-between gap-3 rounded-[10px] border border-neutral-200 px-3.5 py-3 text-[13px] dark:border-neutral-800">
+      <div class="mt-4 flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-3 text-[13px] text-card-foreground">
         <p class="m-0 min-w-0">
           Signed in as{' '}
-          <code class="font-mono text-xs text-neutral-500 dark:text-neutral-400">
+          <code class="font-mono text-xs text-muted-foreground">
             {props.pubkey.slice(0, 16)}…
           </code>
         </p>
         <button
           type="button"
-          class="shrink-0 cursor-pointer rounded-md border border-neutral-200 bg-transparent px-2.5 py-1.5 text-xs text-black hover:bg-neutral-50 dark:border-neutral-800 dark:text-white dark:hover:bg-neutral-900"
+          class="shrink-0 cursor-pointer rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           onClick$={signOut}
         >
           Sign out

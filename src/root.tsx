@@ -4,6 +4,19 @@ import { RouterHead } from "./components/router-head/router-head";
 
 import "./global.css";
 
+/**
+ * The theme class is set before the first paint, exactly as better-hub does:
+ * a stored choice wins, otherwise the system preference. Without this the page
+ * flashes the light palette and then switches.
+ */
+const THEME_BOOTSTRAP = `(() => {
+  try {
+    const stored = localStorage.getItem("sigport-theme");
+    const dark = stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.classList.toggle("dark", dark);
+  } catch (error) {}
+})()`;
+
 export default component$(() => {
   /**
    * The root of a QwikCity site always start with the <QwikCityProvider> component,
@@ -22,14 +35,22 @@ export default component$(() => {
             href={`${import.meta.env.BASE_URL}manifest.json`}
           />
         )}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+        />
+        <script dangerouslySetInnerHTML={THEME_BOOTSTRAP} />
         <RouterHead />
       </head>
-      {/* Every default the stylesheet used to carry lives on the body:
-          page fill, type, antialiasing, invert-on-select, both schemes. */}
-      <body
-        lang="en"
-        class="min-h-screen bg-white font-sans text-sm text-black antialiased scheme-light-dark selection:bg-black selection:text-white dark:bg-black dark:text-white dark:selection:bg-white dark:selection:text-black"
-      >
+      {/* Fill, type, antialiasing and both palettes live in `global.css`:
+          the light tokens on `:root`, the dark ones on `:root.dark`. */}
+      <body lang="en" class="min-h-screen bg-background font-sans text-foreground">
         <RouterOutlet />
       </body>
     </QwikCityProvider>

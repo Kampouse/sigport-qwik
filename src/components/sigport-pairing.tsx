@@ -10,10 +10,10 @@ export interface SigportPairingProps {
   onCatalog$: PropFunction<() => void>;
 }
 
-/** A faint text link. */
+/** A faint text link, in better-hub's link colour. */
 const LINK =
-  'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs text-neutral-500 underline underline-offset-2 hover:text-black dark:text-neutral-400 dark:hover:text-white';
-const NOTE = 'mt-3 text-xs text-neutral-500 dark:text-neutral-400';
+  'mt-3 inline-block cursor-pointer border-0 bg-transparent p-0 text-xs text-link underline-offset-2 hover:underline';
+const NOTE = 'mt-3 text-xs text-muted-foreground';
 
 /**
  * A pairing in progress — one plain string, nothing dereferenceable.
@@ -40,7 +40,7 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
               `useVisibleTask$`, no matchMedia listener to get wrong. */}
           <SigportQr
             value={uri}
-            class="pointer-coarse:hidden mx-auto mb-4 block rounded-lg border border-neutral-200 bg-white p-2 dark:border-neutral-800"
+            class="pointer-coarse:hidden mx-auto mb-4 block rounded-lg border border-border bg-white p-2"
           />
           <p class={NOTE + ' pointer-coarse:hidden'}>
             Scan with Primal, Clave, Amber or Nsec.app
@@ -49,7 +49,7 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
           {/* A real anchor, not `location.href =`: iOS only opens an
               installed app from a direct tap on a custom-scheme link. */}
           <a
-            class="mt-2 flex min-h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-transparent bg-black px-3 py-1.5 text-center text-sm font-medium text-white no-underline transition hover:opacity-85 active:scale-[0.995] dark:bg-white dark:text-black"
+            class="mt-2 flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-transparent bg-primary px-3 py-1.5 text-center text-sm font-medium text-primary-foreground no-underline transition-colors hover:bg-primary/90 active:scale-[0.995]"
             href={uri}
           >
             Open the signer app
@@ -62,7 +62,7 @@ export const SigportPairingPanel = component$<SigportPairingProps>((props) => {
             or copy the code into the app
           </p>
           <a
-            class="mt-2.5 block break-all rounded-lg border border-neutral-200 px-3 py-2.5 font-mono text-[11px] leading-snug text-neutral-500 no-underline hover:border-neutral-400 dark:border-neutral-800 dark:text-neutral-400"
+            class="mt-2.5 block break-all rounded-md border border-border bg-secondary px-3 py-2.5 font-mono text-[11px] leading-snug text-muted-foreground no-underline hover:border-ring"
             href={uri}
           >
             <code>{uri}</code>

@@ -30,6 +30,8 @@ const SigportCardBody = component$<SigportProvidersProps & { busy: boolean }>(
 /**
  * The Google-OAuth-shaped kit: four provider rows and one purpose-built
  * `Scan a QR code to log in` that goes straight to the pairing code.
+ *
+ * The card is better-hub's: `bg-card`, a hairline `border-border`, 16px radius.
  */
 export const SigportProviders = component$<SigportProvidersProps>((props) => {
   const { view, screenView } = useSigport();
@@ -43,12 +45,16 @@ export const SigportProviders = component$<SigportProvidersProps>((props) => {
 
   return (
     <section
-      class="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-black dark:shadow-none"
+      class="rounded-xl border border-border bg-card p-5 text-card-foreground"
       aria-busy={view.value.busy}
       data-screen={view.value.screen}
       data-busy={String(busy.value)}
     >
-      {props.title && <h2 class="mb-3 text-sm font-medium">{props.title}</h2>}
+      {props.title && (
+        <h2 class="mb-3 text-sm font-medium text-card-foreground">
+          {props.title}
+        </h2>
+      )}
       <SigportCardBody
         busy={busy.value}
         ids={props.ids}

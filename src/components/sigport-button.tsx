@@ -12,11 +12,13 @@ export interface SigportButtonProps {
 }
 
 /**
- * One Google-style sign-in button: brand icon, a sentence, small print.
+ * One sign-in row — better-hub's outline button, or its primary when the row is
+ * the one action the screen is asking for.
  *
  * The click stays a QRL (`PropFunction`) so a passkey or a signer prompt still
- * runs inside a real user gesture — an `onClick$` bound in the parent is a QRL
- * the child calls, never a plain function.
+ * runs inside a real user gesture. The base list is shape only: two competing
+ * Tailwind utilities resolve by STYLESHEET order, not class order, so each
+ * variant owns its own colours and alignment.
  */
 export const SigportButton = component$<SigportButtonProps>((props) => {
   const primary = props.primary === true;
@@ -25,15 +27,10 @@ export const SigportButton = component$<SigportButtonProps>((props) => {
     <button
       type="button"
       class={[
-        // Shape only — never a colour and never an alignment. Two competing
-        // Tailwind utilities of the same property resolve by STYLESHEET order,
-        // not class order: `bg-white bg-black` painted white, and the primary
-        // row stayed left-aligned because `justify-start` won. Each variant
-        // owns its own colours and alignment, so nothing competes.
-        'mt-2 flex min-h-10 w-full items-center gap-2.5 rounded-lg border px-3 py-1.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-1 active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-50',
+        'mt-2 flex min-h-10 w-full items-center gap-2.5 rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.995] disabled:pointer-events-none disabled:opacity-50',
         primary
-          ? 'justify-center border-transparent bg-black text-center font-medium text-white hover:opacity-85 focus-visible:outline-black dark:bg-white dark:text-black dark:focus-visible:outline-white'
-          : 'justify-start border-neutral-200 bg-white text-left text-black hover:bg-neutral-50 focus-visible:outline-black dark:border-neutral-800 dark:bg-black dark:text-white dark:hover:bg-neutral-900 dark:focus-visible:outline-white',
+          ? 'justify-center border-transparent bg-primary text-center font-medium text-primary-foreground hover:bg-primary/90'
+          : 'justify-start border-border bg-background text-left text-foreground hover:bg-accent hover:text-accent-foreground',
         props.dashed === true && 'border-dashed',
       ]}
       disabled={props.disabled}
@@ -53,7 +50,7 @@ export const SigportButton = component$<SigportButtonProps>((props) => {
             class={
               primary
                 ? 'text-xs leading-tight opacity-70'
-                : 'text-xs leading-tight text-neutral-500 dark:text-neutral-400'
+                : 'text-xs leading-tight text-muted-foreground'
             }
           >
             {props.note}
