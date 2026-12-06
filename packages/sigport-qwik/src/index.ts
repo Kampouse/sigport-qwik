@@ -56,4 +56,5 @@ export {
   type SigportScreenView,
   type SigportView,
 } from './use-sigport';
+export { Show, type ShowProps } from './components/show';
 export { PAIRING_RELAYS } from './relays';

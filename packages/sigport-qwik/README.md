@@ -95,6 +95,31 @@ the utilities are never generated:
 @source "../node_modules/@jemartel01/sigport-qwik/src";
 ```
 
+## `Show`
+
+`@builder.io/qwik` 1.x has no conditional branch — the ternary is the only form,
+and it loses two things. `Show` is Qwik 2's component, here on 1.x, with its API
+unchanged:
+
+```tsx
+import { Show } from '@jemartel01/sigport-qwik';
+
+<Show
+  when$={() => view.value.pairing}
+  then$={(pairing) => <SigportPairingPanel uri={pairing?.uri ?? ''} />}
+  else$={() => <p>Connecting to a relay…</p>}
+/>;
+```
+
+- `when$` runs inside `track(...)` in a task, so the branch follows the store —
+  a ternary inside one component compiled to a toggle that only re-evaluated
+  nullishness, and Back left the panel on screen.
+- Its **return value** is passed to `then$` / `else$`, so the branch never reads
+  the store a second time: no crash when a guard passes and the value goes null
+  before the body's inlined read runs.
+- Omit `else$` to render nothing.
+- The value must be JSON — a class instance cannot cross a store.
+
 ## Custom UI
 
 Everything is exported if you want your own layout:
@@ -103,7 +128,8 @@ Everything is exported if you want your own layout:
 | ------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `SigportLogin`                                                | the card (four rows + QR), reachable accounts through `onAccount$` |
 | `SigportSignIn`                                               | every row the store planned, "Other ways" included                 |
-| `SigportProviders`                                            | the card shell; switches list ⇄ screens on a prop                  |
+| `SigportProviders`                                            | the card shell; switches list ⇄ screens through `Show`             |
+| `Show`                                                        | Qwik 2's reactive branch, for Qwik 1: `when$`, `then$`, `else$`    |
 | `SigportOptions`                                              | the card's buttons                                                 |
 | `SigportScreens`                                              | every non-list screen                                              |
 | `SigportPairingPanel`                                         | the code, the QR, the deep link                                    |

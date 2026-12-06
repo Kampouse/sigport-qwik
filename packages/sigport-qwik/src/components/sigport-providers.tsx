@@ -2,6 +2,7 @@ import { component$, useComputed$, type PropFunction } from '@builder.io/qwik';
 import { useSigport } from '../use-sigport';
 import { SigportOptions } from './sigport-options';
 import { SigportScreens } from './sigport-screens';
+import { Show } from './show';
 
 export interface SigportProvidersProps {
   /** Heading above the card. */
@@ -13,23 +14,12 @@ export interface SigportProvidersProps {
 }
 
 /**
- * Switches the card on a PROP, not on a signal read inside its own JSX.
- *
- * `{busy ? <Screens/> : <Options/>}` in one component compiles to a Qwik toggle
- * that only re-evaluates nullishness: the store goes back to `list`, the panel
- * stays on screen and Back looks dead. A component re-renders whole when a prop
- * changes, and `busy` is a plain boolean.
- */
-const SigportCardBody = component$<SigportProvidersProps & { busy: boolean }>(
-  (props) => {
-    if (props.busy) return <SigportScreens onAccount$={props.onAccount$} />;
-    return <SigportOptions ids={props.ids} onAccount$={props.onAccount$} />;
-  },
-);
-
-/**
  * The Google-OAuth-shaped kit: four provider rows and one purpose-built
  * `Scan a QR code to log in` that goes straight to the pairing code.
+ *
+ * `Show` switches it: `when$` runs inside a task's `track(...)`, so the card
+ * leaves a screen when the store does — a ternary in one component compiled to
+ * a Qwik toggle that only re-evaluated nullishness, and the panel stayed put.
  *
  * The card is better-hub's: `bg-card`, a hairline `border-border`, 16px radius.
  */
@@ -55,10 +45,12 @@ export const SigportProviders = component$<SigportProvidersProps>((props) => {
           {props.title}
         </h2>
       )}
-      <SigportCardBody
-        busy={busy.value}
-        ids={props.ids}
-        onAccount$={props.onAccount$}
+      <Show
+        when$={() => busy.value}
+        then$={() => <SigportScreens onAccount$={props.onAccount$} />}
+        else$={() => (
+          <SigportOptions ids={props.ids} onAccount$={props.onAccount$} />
+        )}
       />
     </section>
   );
