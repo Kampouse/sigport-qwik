@@ -23,7 +23,7 @@ npm run check        # prettier + eslint + tsc — run before pushing
 | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `npm run dev`               | Vite dev server, SSR mode, HMR                                                                              |
 | `npm run build`             | `build.client` (browser + prerender) then `build.server` (the static adapter picks the pages to pre-render) |
-| `npm run preview` | build, then serve `dist/` on :4173 through `wrangler pages dev` — the same runtime Pages uses |
+| `npm run preview`           | build, then serve `dist/` on :4173 through `wrangler pages dev` — the same runtime Pages uses               |
 | `npm run typecheck`         | `tsc --noEmit`                                                                                              |
 | `npm run lint` / `lint:fix` | eslint over `src/**/*.ts*`                                                                                  |
 | `npm run fmt` / `fmt:check` | prettier (`.prettierrc.json`)                                                                               |
@@ -33,6 +33,7 @@ npm run check        # prettier + eslint + tsc — run before pushing
 | `npm run cf:login`          | one-time `wrangler login` on this machine                                                                   |
 | `npm run cf:create`         | one-time `wrangler pages project create`                                                                    |
 | `npm run clean`             | remove `dist/`, `server/`, `tmp/`, `.wrangler/`                                                             |
+| `npm run pack:lib`          | tarball of `@sigport/qwik` (`-- --dry-run` to list it)                                                      |
 
 `npm run build` is `build.client && build.server` on purpose: the Qwik CLI's own
 `qwik build` runs the type build through a shell that fails here, so the two
@@ -40,29 +41,31 @@ Vite passes are spelled out.
 
 ## Layout
 
+The sign-in kit is the **`@sigport/qwik`** package in `packages/sigport-qwik`;
+this app is its demo, on Cloudflare Pages.
+
 ```
-src/lib/sigport.ts        one session, created at import (module singleton)
-src/lib/use-sigport.ts    useSigport(): JSON view + rows + catalog, subscriptions
-src/lib/relays.ts         PAIRING_RELAYS — where a signer app is reached
+packages/sigport-qwik/    the published package — card, screens, hook, session
+src/components/           the app's own: the signed-in gate and the theme switch
 src/routes/index.tsx      /      AccountGate: four rows + "Scan a QR code"
 src/routes/all/index.tsx  /all   SigportSignIn: every row, "Other ways" included
-src/components/           the card, one job per file
 ```
 
-| Component                 | Job                                                       |
-| ------------------------- | --------------------------------------------------------- |
-| `sigport-providers.tsx`   | the card; switches list ⇄ screens on a **prop**           |
-| `sigport-options.tsx`     | its buttons: provider rows + the QR entry                 |
-| `sigport-screens.tsx`     | every non-list screen: view, catalog, unlock, pairing     |
-| `sigport-pairing.tsx`     | the code, the QR, the deep link, "Try again"              |
-| `sigport-view-screen.tsx` | one adapter's own screen: fields + actions                |
-| `sigport-signin.tsx`      | the full list kit used by `/all`                          |
-| `sigport-row.tsx`         | one row; the click stays a QRL (a prompt needs a gesture) |
-| `sigport-qr.tsx`          | the QR: one SVG path from `qrcode`'s matrix               |
-| `sigport-button.tsx`      | one branded button: SDK icon, label, small print          |
-| `sigport-error.tsx`       | a failure: hairline red, the text, one Dismiss            |
-| `account-gate.tsx`        | signed-out ⇒ the card; signed-in ⇒ the pubkey + Sign out  |
-| `theme-toggle.tsx`        | the `html.dark` switch                                    |
+`npm install` links the workspace, so an edit in `packages/sigport-qwik/src`
+shows up in `npm run dev` with no build step: the package ships its TypeScript
+source and this app's Qwik optimizer transforms it, which keeps its `$` and its
+components resumable. `src/global.css` names the package in `@source` because
+Tailwind does not scan `node_modules`.
+
+| File                   | Job                                                            |
+| ---------------------- | -------------------------------------------------------------- |
+| `account-gate.tsx`     | signed-out ⇒ `SigportLogin`; signed-in ⇒ the pubkey + Sign out |
+| `theme-toggle.tsx`     | the `html.dark` switch (both icons in CSS)                     |
+| `routes/index.tsx`     | the demo page                                                  |
+| `routes/all/index.tsx` | the full list kit                                              |
+
+Every other component lives in `packages/sigport-qwik` — see its README for the
+full surface (`SigportLogin`, `useSigport`, `session` and the primitives).
 
 Render **one kit per page**: `/` uses `AccountGate`, `/all` uses
 `SigportSignIn`. Both mount `SigportScreens`; two kits on one page would put

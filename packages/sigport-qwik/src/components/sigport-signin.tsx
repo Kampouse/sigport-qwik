@@ -1,6 +1,6 @@
 import { $, component$, type PropFunction } from '@builder.io/qwik';
-import { sigport } from '~/lib/sigport';
-import { useSigport } from '~/lib/use-sigport';
+import { session } from '../session';
+import { useSigport } from '../use-sigport';
 import { SigportRow } from './sigport-row';
 import { SigportScreens } from './sigport-screens';
 
@@ -28,8 +28,8 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
     const { view, rows } = useSigport();
 
     const choose = $(async (id: string) => {
-      await sigport.choose(id);
-      const pubkey = sigport.manager.active?.pubkey ?? '';
+      await session().choose(id);
+      const pubkey = session().manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
     });
 
@@ -75,7 +75,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
         <button
           type="button"
           class={LINK}
-          onClick$={() => sigport.openCatalog('remote')}
+          onClick$={() => session().openCatalog('remote')}
         >
           Primal, Clave, Amber…
         </button>
@@ -84,7 +84,7 @@ const SigportListBody = component$<SigportSignInProps & { visible: boolean }>(
           <button
             type="button"
             class="mt-3 block cursor-pointer rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            onClick$={() => sigport.signOut()}
+            onClick$={() => session().signOut()}
           >
             Sign out
           </button>

@@ -1,11 +1,11 @@
 import { $, component$, useSignal, type PropFunction } from '@builder.io/qwik';
-import { sigport } from '~/lib/sigport';
-import { useSigport } from '~/lib/use-sigport';
+import { session } from '../session';
+import { useSigport } from '../use-sigport';
 import { SigportButton } from './sigport-button';
 import { SigportError } from './sigport-error';
 import { SigportPairingPanel } from './sigport-pairing';
 import { SigportViewScreen } from './sigport-view-screen';
-import { PAIRING_RELAYS } from '~/lib/relays';
+import { PAIRING_RELAYS } from '../relays';
 
 export interface SigportScreensProps {
   /** Called with the public key after a screen signs someone in. */
@@ -22,7 +22,7 @@ const LINK =
  *
  * This is the part that makes passkey and "create a local identity" work —
  * `choose('passkey')` does not sign in, it opens a view with fields and buttons
- * that have to be drawn and run through `sigport.run`.
+ * that have to be drawn and run through `session().run`.
  */
 export const SigportScreens = component$<SigportScreensProps>((props) => {
   const { view, catalog, pairingUri, hasPairing, screen, hasScreen } =
@@ -31,7 +31,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
 
   const back = $(() => {
     failure.value = '';
-    sigport.back();
+    session().back();
   });
 
   /** Run an adapter action with whatever is typed in its fields. */
@@ -45,8 +45,8 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       });
 
     try {
-      await sigport.run(actionId, values);
-      const pubkey = sigport.manager.active?.pubkey ?? '';
+      await session().run(actionId, values);
+      const pubkey = session().manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
     } catch (error) {
       failure.value = `${actionId} failed: ${(error as Error)?.message ?? String(error)}`;
@@ -56,7 +56,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   /** Unlock a remembered passkey or password account. */
   const unlock = $(async (pubkey: string) => {
     failure.value = '';
-    const account = sigport
+    const account = session()
       .getState()
       .accounts.find((candidate) => candidate.pubkey === pubkey);
     if (!account) {
@@ -64,7 +64,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
       return;
     }
     try {
-      await sigport.resume(account);
+      await session().resume(account);
     } catch (error) {
       failure.value = `unlock failed: ${(error as Error)?.message ?? String(error)}`;
     }
@@ -74,7 +74,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   const startPairing = $(async () => {
     failure.value = '';
     try {
-      await sigport.choose('remote');
+      await session().choose('remote');
     } catch (error) {
       failure.value = `pairing failed: ${(error as Error)?.message ?? String(error)}`;
     }
@@ -84,13 +84,13 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
   const retryPair = $(async () => {
     failure.value = '';
     try {
-      await sigport.setPairingRelays(PAIRING_RELAYS);
+      await session().setPairingRelays(PAIRING_RELAYS);
     } catch (error) {
       failure.value = `pairing failed: ${(error as Error)?.message ?? String(error)}`;
     }
   });
 
-  const openCatalog = $(() => sigport.openCatalog('remote'));
+  const openCatalog = $(() => session().openCatalog('remote'));
 
   // Only NON-NULLABLE computed reads reach the JSX. A local derived from the
   // store (`const code = state.pairing`) is turned back into a lazy getter over
@@ -178,7 +178,7 @@ export const SigportScreens = component$<SigportScreensProps>((props) => {
         <SigportError
           key="error"
           message={state.error}
-          onDismiss$={$(() => sigport.dismissError())}
+          onDismiss$={$(() => session().dismissError())}
         />
       )}
     </div>

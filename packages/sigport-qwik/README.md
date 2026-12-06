@@ -1,0 +1,138 @@
+# `@sigport/qwik`
+
+Nostr sign-in for Qwik, on the raw [`@sigport/core`](https://www.npmjs.com/package/@sigport/core)
+API — one card, four ways in, and a QR code a signer app scans. No web
+components, no React binding, no second session to keep in sync.
+
+```bash
+npm install @sigport/qwik @sigport/core qrcode
+```
+
+## The whole thing
+
+```tsx
+import { $, component$, useSignal } from '@builder.io/qwik';
+import { SigportLogin, session, useSigport } from '@sigport/qwik';
+
+export default component$(() => {
+  const { view } = useSigport();
+  const pubkey = useSignal('');
+
+  return view.value.activePubkey ? (
+    <>
+      <p>Signed in as {view.value.activePubkey.slice(0, 12)}…</p>
+      <button onClick$={$(() => session().signOut())}>Sign out</button>
+    </>
+  ) : (
+    <SigportLogin
+      appName="My app"
+      onAccount$={$((key) => (pubkey.value = key))}
+    />
+  );
+});
+```
+
+`SigportLogin` is the card: "Continue with a browser extension", "Continue with a
+passkey", "Create a new identity", "Continue as a guest", and "Scan a QR code to
+log in" — with every screen a passkey, a local identity, an unlock or a pairing
+needs. It calls `onAccount$` with the public key once someone is signed in.
+
+`useSigport()` is the state, as plain JSON: `view`, `rows`, `catalog`,
+`pairingUri`, `hasPairing`, `screen`, `hasScreen`. `session()` is the store
+itself — `signOut()`, `manager`, `getState()` — and a console `__sig` handle.
+
+## Styling
+
+The components are styled with the same tokens better-auth's `better-hub` uses
+(`bg-card`, `border-border`, `text-muted-foreground`, `bg-primary`), so a parent
+that already has shadcn-style tokens gets the right look with no CSS from this
+package. To supply them, in your `global.css`:
+
+```css
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-link: var(--link);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #18181b;
+  /* …the rest of a light palette… */
+}
+:root.dark {
+  --background: #030304;
+  --foreground: #fafafa;
+  /* …and a dark one… */
+}
+```
+
+Tailwind does not scan `node_modules`, so point it at this package's source or
+the utilities are never generated:
+
+```css
+@source "../node_modules/@sigport/qwik/src";
+```
+
+## Custom UI
+
+Everything is exported if you want your own layout:
+
+| Export                                                        | What it is                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `SigportLogin`                                                | the card (four rows + QR), reachable accounts through `onAccount$` |
+| `SigportSignIn`                                               | every row the store planned, "Other ways" included                 |
+| `SigportProviders`                                            | the card shell; switches list ⇄ screens on a prop                  |
+| `SigportOptions`                                              | the card's buttons                                                 |
+| `SigportScreens`                                              | every non-list screen                                              |
+| `SigportPairingPanel`                                         | the code, the QR, the deep link                                    |
+| `SigportViewScreen`                                           | one adapter's screen                                               |
+| `SigportButton` / `SigportRow` / `SigportError` / `SigportQr` | primitives                                                         |
+| `useSigport()`                                                | plain-JSON state for the app                                       |
+| `session()`, `setAppName()`                                   | the store, and the name a signer prompt shows                      |
+| `PAIRING_RELAYS`                                              | relays a pairing goes through, in order                            |
+
+## Rules it is built on
+
+These are Qwik's, and each one is a page that used to break:
+
+1. **No class instance in a signal or the store.** Accounts wrap signers; Qwik
+   drops them from serialized state silently, and every click dies. `useSigport`
+   reduces the session to strings and booleans.
+2. **No nullable store read inside JSX.** JSX is evaluated in a later pass than
+   the guard that built it, so `pairing.value.uri` throws once a phone approves.
+   Only non-nullable computed signals and primitives reach the JSX.
+3. **Conditional UI switches on a prop, not on a signal read in JSX.**
+   `{flag ? <A/> : <B/>}` compiles to a toggle that only re-evaluates
+   nullishness, so Back would leave the panel on screen.
+4. **A signal written inside a QRL does not re-render its own JSX.** The theme
+   toggle swaps icons in CSS for that reason.
+
+## Publishing
+
+The package ships its TypeScript source, which is the Qwik library convention:
+the host app's Qwik optimizer transforms the components and their `$` together,
+so everything stays resumable. That is also why it must appear as a Qwik root
+(its `qwik` field) rather than as pre-built JavaScript.
+
+```bash
+npm pack --dry-run    # what goes in the tarball
+npm publish --access public
+```

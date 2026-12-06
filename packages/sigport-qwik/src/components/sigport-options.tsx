@@ -6,9 +6,9 @@ import {
   type PropFunction,
 } from '@builder.io/qwik';
 import { ICONS, type Row } from '@sigport/core';
-import { sigport } from '~/lib/sigport';
-import { useSigport } from '~/lib/use-sigport';
-import { PAIRING_RELAYS } from '~/lib/relays';
+import { session } from '../session';
+import { useSigport } from '../use-sigport';
+import { PAIRING_RELAYS } from '../relays';
 import { SigportButton } from './sigport-button';
 import { SigportError } from './sigport-error';
 
@@ -56,11 +56,11 @@ export const SigportOptions = component$<SigportOptionsProps>((props) => {
   const choose = $(async (id: string) => {
     failure.value = '';
     try {
-      await sigport.choose(id);
+      await session().choose(id);
       // `setPairingRelays` needs the view screen open, and only then does it
       // store the relays and make a code — it is a no-op on the list screen.
-      if (id === 'remote') await sigport.setPairingRelays(PAIRING_RELAYS);
-      const pubkey = sigport.manager.active?.pubkey ?? '';
+      if (id === 'remote') await session().setPairingRelays(PAIRING_RELAYS);
+      const pubkey = session().manager.active?.pubkey ?? '';
       if (pubkey && props.onAccount$) await props.onAccount$(pubkey);
     } catch (error) {
       failure.value = `sign-in failed: ${(error as Error)?.message ?? String(error)}`;

@@ -1,5 +1,5 @@
 import { component$, useComputed$, type PropFunction } from '@builder.io/qwik';
-import { useSigport } from '~/lib/use-sigport';
+import { useSigport } from '../use-sigport';
 import { SigportOptions } from './sigport-options';
 import { SigportScreens } from './sigport-screens';
 

@@ -3,6 +3,9 @@
   "description": "Nostr sign-in for Qwik, on the raw @sigport/core API",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "engines": {
     "node": ">=20.19.0"
   },
@@ -13,9 +16,9 @@
     "build.client": "vite build",
     "build.server": "vite build -c adapters/static/vite.config.ts",
     "preview": "npm run build && wrangler pages dev dist --port 4173",
-    "typecheck": "tsc --incremental --noEmit",
-    "lint": "eslint \"src/**/*.ts*\"",
-    "lint:fix": "eslint \"src/**/*.ts*\" --fix",
+    "typecheck": "tsc --incremental --noEmit && npm run typecheck -w @sigport/qwik",
+    "lint": "eslint \"src/**/*.ts*\" \"packages/*/src/**/*.ts*\"",
+    "lint:fix": "eslint \"src/**/*.ts*\" \"packages/*/src/**/*.ts*\" --fix",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
     "check": "npm run fmt:check && npm run lint && npm run typecheck",
@@ -23,10 +26,12 @@
     "deploy:only": "node scripts/deploy-pages.mjs",
     "cf:login": "wrangler login",
     "cf:create": "wrangler pages project create sigport-qwik --production-branch main",
-    "clean": "rm -rf dist server tmp .wrangler"
+    "clean": "rm -rf dist server tmp .wrangler",
+    "pack:lib": "npm pack -w @sigport/qwik"
   },
   "devDependencies": {
     "@builder.io/qwik": "^1.20.4",
+    "@sigport/qwik": "*",
     "@builder.io/qwik-city": "^1.20.4",
     "@eslint/js": "^9",
     "@tailwindcss/vite": "^4.1.14",

@@ -1,5 +1,5 @@
 import { component$, type PropFunction } from '@builder.io/qwik';
-import type { SigportScreenView } from '~/lib/use-sigport';
+import type { SigportScreenView } from '../use-sigport';
 import { SigportButton } from './sigport-button';
 
 export interface SigportViewScreenProps {

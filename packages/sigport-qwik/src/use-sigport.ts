@@ -8,7 +8,7 @@ import {
   type Screen,
   type SigportState,
 } from '@sigport/core';
-import { sigport } from './sigport';
+import { session } from './session';
 
 /** The pairing code a signer app (Primal, Clave, Amber…) scans. */
 export interface SigportPairing {
@@ -112,13 +112,13 @@ const viewOf = (state: SigportState): SigportView => ({
     : null,
   // `state.accounts` is what is REMEMBERED; a guest/throwaway sign-in only
   // shows up on applesauce's account manager.
-  activePubkey: sigport.manager.active?.pubkey ?? null,
+  activePubkey: session().manager.active?.pubkey ?? null,
   accountPubkeys: state.accounts.map((account) => account.pubkey),
 });
 
 const screenViewOf = (state: SigportState): SigportScreenView | null => {
   if (state.screen.name !== 'view') return null;
-  const view = sigport.viewOf(state.screen.adapter);
+  const view = session().viewOf(state.screen.adapter);
   if (!view) return null;
   return {
     title: view.title,
@@ -143,7 +143,7 @@ const screenViewOf = (state: SigportState): SigportScreenView | null => {
 
 const catalogOf = (state: SigportState): SigportCatalog =>
   state.screen.name === 'catalog'
-    ? describeCatalog(sigport, state.screen.adapter, state, { limit: 8 })
+    ? describeCatalog(session(), state.screen.adapter, state, { limit: 8 })
     : NO_CATALOG;
 
 /**
@@ -154,10 +154,12 @@ const catalogOf = (state: SigportState): SigportCatalog =>
  * Module scope on purpose: this is a plain async function, not a QRL — no signal
  * or prop is captured, only the module singleton.
  */
-export const waitForPairingUri = async (timeoutMs = 15000): Promise<string | null> => {
+export const waitForPairingUri = async (
+  timeoutMs = 15000,
+): Promise<string | null> => {
   const started = Date.now();
   for (;;) {
-    const uri = sigport.getState().pairing?.uri ?? null;
+    const uri = session().getState().pairing?.uri ?? null;
     if (uri) return uri;
     if (Date.now() - started >= timeoutMs) return null;
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -179,50 +181,56 @@ export const useSigport = () => {
   // the document is ready; the default waits for an intersection observer, which
   // never fires in a headless viewport. Never leave the panel on a spinner —
   // surface any failure verbatim.
-  useVisibleTask$(async ({ cleanup }) => {
-    try {
-      view.value = viewOf(sigport.getState());
-      rows.value = describeRows(sigport, sigport.getState());
-      catalog.value = catalogOf(sigport.getState());
-      screenView.value = screenViewOf(sigport.getState());
+  // The card is above the fold, so it runs at document-ready: the default
+  // intersection-observer strategy never fires in a headless viewport.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(
+    async ({ cleanup }) => {
+      try {
+        view.value = viewOf(session().getState());
+        rows.value = describeRows(session(), session().getState());
+        catalog.value = catalogOf(session().getState());
+        screenView.value = screenViewOf(session().getState());
 
-      // Detection reads the page, so it only runs here — never in a loader.
-      await sigport.detect();
+        // Detection reads the page, so it only runs here — never in a loader.
+        await session().detect();
 
-      view.value = viewOf(sigport.getState());
-      rows.value = describeRows(sigport, sigport.getState());
-      catalog.value = catalogOf(sigport.getState());
-      screenView.value = screenViewOf(sigport.getState());
-    } catch (error) {
-      view.value = {
-        ...EMPTY,
-        error: `sign-in panel failed: ${(error as Error)?.message ?? String(error)}`,
+        view.value = viewOf(session().getState());
+        rows.value = describeRows(session(), session().getState());
+        catalog.value = catalogOf(session().getState());
+        screenView.value = screenViewOf(session().getState());
+      } catch (error) {
+        view.value = {
+          ...EMPTY,
+          error: `sign-in panel failed: ${(error as Error)?.message ?? String(error)}`,
+        };
+        return;
+      }
+
+      const refresh = () => {
+        const state = session().getState();
+        view.value = viewOf(state);
+        rows.value = describeRows(session(), state);
+        catalog.value = catalogOf(state);
+        screenView.value = screenViewOf(state);
       };
-      return;
-    }
 
-    const refresh = () => {
-      const state = sigport.getState();
-      view.value = viewOf(state);
-      rows.value = describeRows(sigport, state);
-      catalog.value = catalogOf(state);
-      screenView.value = screenViewOf(state);
-    };
+      // `subscribe` returns its unsubscribe — exactly the task's cleanup. The write
+      // is SYNCHRONOUS: a deferred one (setTimeout) updated these signals and
+      // never re-rendered the component that owns them (measured: `[sub] write
+      // list` logged, no `[render]` followed and the panel stayed on screen).
+      const stopState = session().subscribe(refresh);
 
-    // `subscribe` returns its unsubscribe — exactly the task's cleanup. The write
-    // is SYNCHRONOUS: a deferred one (setTimeout) updated these signals and
-    // never re-rendered the component that owns them (measured: `[sub] write
-    // list` logged, no `[render]` followed and the panel stayed on screen).
-    const stopState = sigport.subscribe(refresh);
+      // A sign-in that finishes later (bunker, wallet) changes the manager first.
+      const stopActive = session().manager?.active$?.subscribe(refresh);
 
-    // A sign-in that finishes later (bunker, wallet) changes the manager first.
-    const stopActive = sigport.manager?.active$?.subscribe(refresh);
-
-    cleanup(() => {
-      stopState();
-      stopActive?.unsubscribe();
-    });
-  }, { strategy: 'document-ready' });
+      cleanup(() => {
+        stopState();
+        stopActive?.unsubscribe();
+      });
+    },
+    { strategy: 'document-ready' },
+  );
 
   // Nullable store fields are reduced to NON-NULLABLE computed signals. The
   // optimizer turns a body local (`const code = state.pairing`) back into a lazy

@@ -1,0 +1,37 @@
+import { component$, type PropFunction } from '@builder.io/qwik';
+import { setAppName } from './session';
+import { SigportProviders } from './components/sigport-providers';
+
+export interface SigportLoginProps {
+  /** How a signer app names this site. The first render wins. */
+  appName?: string;
+  /** Heading above the card. */
+  title?: string;
+  /** Row ids to offer, in this order. */
+  ids?: readonly string[];
+  /** Called with the public key of the account that signed in. */
+  onAccount$?: PropFunction<(pubkey: string) => void>;
+}
+
+/**
+ * The whole sign-in card: four rows and one "Scan a QR code", with every
+ * screen a passkey, a local identity, an unlock or a pairing needs.
+ *
+ * ```tsx
+ * <SigportLogin appName="My app" onAccount$={$((pubkey) => store.pubkey = pubkey)} />
+ * ```
+ *
+ * It is rendered only while signed out — the host app owns the signed-in line,
+ * because only it knows what to do with the key.
+ */
+export const SigportLogin = component$<SigportLoginProps>((props) => {
+  setAppName(props.appName ?? 'Nostr');
+
+  return (
+    <SigportProviders
+      title={props.title}
+      ids={props.ids}
+      onAccount$={props.onAccount$}
+    />
+  );
+});

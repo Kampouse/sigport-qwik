@@ -1,0 +1,38 @@
+{
+  "name": "@sigport/qwik",
+  "version": "0.1.0",
+  "description": "Nostr sign-in for Qwik — a card, a QR pairing and a hook, on @sigport/core",
+  "license": "MIT",
+  "type": "module",
+  "qwik": "src/index.ts",
+  "main": "src/index.ts",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "qwik": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "@builder.io/qwik": "^1.20.0",
+    "@sigport/core": "^0.1.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@builder.io/qwik": "^1.20.4",
+    "@sigport/core": "^0.1.0",
+    "qrcode": "^1.5.4",
+    "typescript": "5.4.5"
+  }
+}

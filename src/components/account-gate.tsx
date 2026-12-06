@@ -1,6 +1,5 @@
 import { $, component$, type PropFunction } from '@builder.io/qwik';
-import { sigport } from '~/lib/sigport';
-import { SigportProviders } from './sigport-providers';
+import { SigportLogin, session } from '@sigport/qwik';
 
 export interface AccountGateProps {
   /** Empty until someone signs in. */
@@ -20,7 +19,7 @@ export interface AccountGateProps {
  * is gone, so the card's own button would be unreachable.
  */
 export const AccountGate = component$<AccountGateProps>((props) => {
-  const signOut = $(() => sigport.signOut());
+  const signOut = $(() => session().signOut());
 
   if (props.pubkey) {
     return (
@@ -42,5 +41,11 @@ export const AccountGate = component$<AccountGateProps>((props) => {
     );
   }
 
-  return <SigportProviders title="Sign in" onAccount$={props.onAccount$} />;
+  return (
+    <SigportLogin
+      appName="Sigport"
+      title="Sign in"
+      onAccount$={props.onAccount$}
+    />
+  );
 });
