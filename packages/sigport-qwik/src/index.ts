@@ -58,7 +58,7 @@ export {
   ERROR_LABELS,
 } from './components/sigport-error';
 export { SigportQr, type SigportQrProps } from './components/sigport-qr';
-export { session, setAppName, DEFAULT_SCOPE } from './session';
+export { session, setAppName, setPasskey, DEFAULT_SCOPE } from './session';
 export {
   useSigport,
   waitForPairingUri,

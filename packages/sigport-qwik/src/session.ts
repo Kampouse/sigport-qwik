@@ -1,5 +1,5 @@
 import { createSigport, type Sigport } from '@sigport/core';
-import { all } from '@sigport/core/all';
+import { all, type PasskeyOptions } from '@sigport/core/all';
 
 /** The scope an unwrapped component reads: the page's one sign-in. */
 export const DEFAULT_SCOPE = 'default';
@@ -22,6 +22,9 @@ const instances = new Map<string, Sigport>();
 /** How each scope introduces itself in a signer app's prompt. */
 const appNames = new Map<string, string>();
 
+/** What each scope's passkey adapter is told: the domain, and how a secret becomes a key. */
+const passkeys = new Map<string, PasskeyOptions>();
+
 /**
  * Names a scope for the signer prompt. Call it before that scope's first
  * `session()` — the name is fixed when the session is created.
@@ -30,12 +33,27 @@ export const setAppName = (name: string, scope = DEFAULT_SCOPE): void => {
   appNames.set(scope, name);
 };
 
+/**
+ * Points a scope's passkey sign-in at the domain its passkeys belong to.
+ *
+ * A passkey is only offered to the site it was made on, so a card on another of
+ * your domains must name that one — and the domain must list this origin in
+ * `https://{rpId}/.well-known/webauthn`. Call it before the scope's first
+ * `session()`: the adapter is built once.
+ */
+export const setPasskey = (
+  options: PasskeyOptions,
+  scope = DEFAULT_SCOPE,
+): void => {
+  passkeys.set(scope, options);
+};
+
 /** The session for a scope, created with the app name it was given. */
 export const session = (scope = DEFAULT_SCOPE): Sigport => {
   let instance = instances.get(scope);
   if (!instance) {
     instance = createSigport({
-      adapters: all(),
+      adapters: all({ passkey: passkeys.get(scope) }),
       app: { name: appNames.get(scope) ?? 'Nostr' },
     });
     instances.set(scope, instance);

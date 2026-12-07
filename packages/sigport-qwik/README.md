@@ -112,6 +112,26 @@ Two kinds of export, two levels of coupling:
   sign-in from a page with no card), and a mix of them shares one account unless
   they name different scopes (next section).
 
+## Passkeys on another of your domains
+
+A passkey is only offered to the site it was made on. To use one from another of
+your domains, name that domain — and have it list this origin in
+`https://{rpId}/.well-known/webauthn` (Related Origin Requests):
+
+```json
+{ "origins": ["https://sigport-qwik.pages.dev"] }
+```
+
+```tsx
+import { setPasskey } from '@jemartel01/sigport-qwik';
+
+setPasskey({ rpId: 'jematel.dev', rpName: 'Jematel', salt: '…', info: '…' });
+```
+
+Call it before the first `session()`: the adapter is built once, and only the
+salt/info that made the passkey's key give the same Nostr identity back. Needs a
+`@sigport/core` with the `rpId` option (the linked local build here has it).
+
 ## Two sign-ins on one page
 
 Every store-bound component takes `scope`, a plain string that names its session —
