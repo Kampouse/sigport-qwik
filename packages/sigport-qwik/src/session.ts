@@ -25,6 +25,21 @@ const appNames = new Map<string, string>();
 /** What each scope's passkey adapter is told: the domain, and how a secret becomes a key. */
 const passkeys = new Map<string, PasskeyOptions>();
 
+/** Where `setPasskey` is kept for the next page load. */
+const STORAGE = 'sigport.passkey.';
+
+/** A scope's saved passkey settings, when the host called `setPasskey` before. */
+const savedPasskey = (scope: string): PasskeyOptions | undefined => {
+  if (typeof localStorage === 'undefined') return undefined;
+  const raw = localStorage.getItem(STORAGE + scope);
+  if (!raw) return undefined;
+  try {
+    return JSON.parse(raw) as PasskeyOptions;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Names a scope for the signer prompt. Call it before that scope's first
  * `session()` — the name is fixed when the session is created.
@@ -46,6 +61,9 @@ export const setPasskey = (
   scope = DEFAULT_SCOPE,
 ): void => {
   passkeys.set(scope, options);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(STORAGE + scope, JSON.stringify(options));
+  }
 };
 
 /** The session for a scope, created with the app name it was given. */
@@ -53,7 +71,7 @@ export const session = (scope = DEFAULT_SCOPE): Sigport => {
   let instance = instances.get(scope);
   if (!instance) {
     instance = createSigport({
-      adapters: all({ passkey: passkeys.get(scope) }),
+      adapters: all({ passkey: passkeys.get(scope) ?? savedPasskey(scope) }),
       app: { name: appNames.get(scope) ?? 'Nostr' },
     });
     instances.set(scope, instance);

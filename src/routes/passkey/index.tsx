@@ -2,41 +2,114 @@ import { component$, useSignal, useVisibleTask$ } from '@builder.io/qwik';
 import {
   createPasskeyAccount,
   usePasskeyAccount,
-  type PasskeyDerivation,
 } from '@sigport/core/adapters/passkey';
+import { DEFAULT_SCOPE, setPasskey } from '@jemartel01/sigport-qwik';
 
-/**
- * A passkey on the parent domain: this page is `app.localhost`, the passkey is
- * made for `localhost`, so reaching it needs the `rpId` and a `get` WITHOUT it
- * must fail (nothing is registered for `app.localhost`).
- */
-const DERIVATION: PasskeyDerivation = {
-  salt: 'probe passkey v1',
-  info: 'probe secp256k1 key v1',
-  rpName: 'Probe',
-  rpId: 'localhost',
+const DEFAULTS = {
+  salt: 'sigport passkey identity v1',
+  info: 'sigport secp256k1 key v1',
+  rpName: 'Sigport',
 };
 
+const SAVED = 'sigport.passkey.' + DEFAULT_SCOPE;
+
 export default component$(() => {
+  const rpId = useSignal('');
+  const salt = useSignal(DEFAULTS.salt);
+  const info = useSignal(DEFAULTS.info);
+  const rpName = useSignal(DEFAULTS.rpName);
   const origin = useSignal('');
   const made = useSignal('');
-  // The origin is only known in the browser; SSG has none.
+  const reused = useSignal('');
+
+  // The form reads what `setPasskey` saved last time; the document is the only
+  // place `localStorage` exists, and SSG has none.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(
     () => {
-      origin.value = location.host;
+      origin.value = location.origin;
+      const raw = localStorage.getItem(SAVED);
+      if (!raw) return;
+      try {
+        const saved = JSON.parse(raw);
+        rpId.value = saved.rpId ?? '';
+        salt.value = saved.salt;
+        info.value = saved.info;
+        rpName.value = saved.rpName;
+      } catch {
+        // A half-written entry is ignored; the defaults stand.
+      }
     },
     { strategy: 'document-ready' },
   );
-  const reused = useSignal('');
-  const wrong = useSignal('');
+
+  const wellKnown = JSON.stringify(
+    { origins: [origin.value || 'this origin'] },
+    null,
+    2,
+  );
 
   return (
-    <main class="mx-auto mt-22 flex w-[380px] max-w-full flex-col gap-3 px-4">
-      <h1 class="text-2xl font-semibold">Passkey rpId</h1>
+    <main class="mx-auto mt-16 flex w-[420px] max-w-full flex-col gap-3 px-4">
+      <h1 class="text-2xl font-semibold">Passkey settings</h1>
       <p class="text-xs text-muted-foreground">
-        origin {origin.value || 'this page'} · rpId {DERIVATION.rpId}
+        The domain a passkey belongs to, and how its secret becomes a key. The
+        card on this site uses these for every sign-in.
       </p>
+      <label class="text-xs">
+        Domain (rpId)
+        <input
+          id="rpId"
+          class="mt-1 w-full rounded border px-2 py-1.5"
+          placeholder="jematel.dev"
+          value={rpId.value}
+          onInput$={(_, el) => (rpId.value = el.value)}
+        />
+      </label>
+      <label class="text-xs">
+        Salt — changing it changes every key
+        <input
+          id="salt"
+          class="mt-1 w-full rounded border px-2 py-1.5"
+          value={salt.value}
+          onInput$={(_, el) => (salt.value = el.value)}
+        />
+      </label>
+      <label class="text-xs">
+        Info — the HKDF info
+        <input
+          id="info"
+          class="mt-1 w-full rounded border px-2 py-1.5"
+          value={info.value}
+          onInput$={(_, el) => (info.value = el.value)}
+        />
+      </label>
+      <label class="text-xs">
+        Name in the signer prompt
+        <input
+          id="rpName"
+          class="mt-1 w-full rounded border px-2 py-1.5"
+          value={rpName.value}
+          onInput$={(_, el) => (rpName.value = el.value)}
+        />
+      </label>
+      <button
+        id="save"
+        class="rounded border px-3 py-2"
+        onClick$={() => {
+          const derivation = {
+            salt: salt.value,
+            info: info.value,
+            rpName: rpName.value,
+            rpId: rpId.value || undefined,
+          };
+          setPasskey(derivation);
+          made.value = '';
+          reused.value = '';
+        }}
+      >
+        save
+      </button>
       <button
         id="create"
         class="rounded border px-3 py-2"
@@ -45,7 +118,12 @@ export default component$(() => {
             const account = await createPasskeyAccount(
               'probe',
               navigator.credentials,
-              DERIVATION,
+              {
+                salt: salt.value,
+                info: info.value,
+                rpName: rpName.value,
+                rpId: rpId.value || undefined,
+              },
             );
             made.value = account.pubkey;
           } catch (error) {
@@ -53,7 +131,7 @@ export default component$(() => {
           }
         }}
       >
-        make a passkey for {DERIVATION.rpId}
+        make a passkey
       </button>
       <output id="made">{made.value}</output>
       <button
@@ -61,41 +139,32 @@ export default component$(() => {
         class="rounded border px-3 py-2"
         onClick$={async () => {
           try {
-            const account = await usePasskeyAccount(
-              navigator.credentials,
-              DERIVATION,
-            );
+            const account = await usePasskeyAccount(navigator.credentials, {
+              salt: salt.value,
+              info: info.value,
+              rpName: rpName.value,
+              rpId: rpId.value || undefined,
+            });
             reused.value = account.pubkey;
           } catch (error) {
             reused.value = `error: ${(error as Error).message}`;
           }
         }}
       >
-        use it again, same rpId
+        sign in with it
       </button>
       <output id="reused">{reused.value}</output>
-      <button
-        id="wrong"
-        class="rounded border px-3 py-2"
-        onClick$={async () => {
-          try {
-            // No rpId: the page's own domain, where nothing was registered.
-            const answer = await navigator.credentials.get({
-              publicKey: {
-                challenge: crypto.getRandomValues(new Uint8Array(32)),
-              },
-            });
-            wrong.value = answer
-              ? 'unexpected: a credential came back'
-              : 'unexpected: null';
-          } catch (error) {
-            wrong.value = `refused: ${(error as Error).name}`;
-          }
-        }}
+      <p class="mt-2 text-[11px] text-muted-foreground">
+        The domain that owns the passkey serves this at
+        <code class="mx-1">/.well-known/webauthn</code> so this origin may use
+        it:
+      </p>
+      <pre
+        id="wellKnown"
+        class="overflow-x-auto rounded bg-neutral-900 p-2 text-[11px]"
       >
-        ask without rpId (must fail)
-      </button>
-      <output id="wrong">{wrong.value}</output>
+        {wellKnown}
+      </pre>
     </main>
   );
 });

@@ -129,8 +129,14 @@ setPasskey({ rpId: 'jematel.dev', rpName: 'Jematel', salt: '…', info: '…' })
 ```
 
 Call it before the first `session()`: the adapter is built once, and only the
-salt/info that made the passkey's key give the same Nostr identity back. Needs a
-`@sigport/core` with the `rpId` option (the linked local build here has it).
+salt/info that made the passkey's key give the same Nostr identity back. The
+settings are kept in `localStorage`, so they survive a reload even if the host only
+sets them once. Needs a `@sigport/core` with the `rpId` option.
+
+The demo's `/passkey` route is that panel (domain, salt, info, prompt name, and
+the `/.well-known/webauthn` file to copy). The file itself is static
+(`public/.well-known/webauthn` here), because it must be served from the domain
+that owns the passkey — not from the site asking for it.
 
 ## Two sign-ins on one page
 
